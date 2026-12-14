@@ -114,21 +114,22 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
       <button class="primary" id="locBtn" type="button">Use my location</button>
       <button class="ghost" id="manualBtn" type="button">Enter coords</button>
     </div>
-    <details class="map-key">
-      <summary>Google Maps API key (optional)</summary>
+    <details class="map-key" id="mapsKeyPanel">
+      <summary>Google Maps API key (local only)</summary>
       <div class="row" style="margin-top:8px">
         <div style="grid-column:1/-1">
           <label for="gmapsKey">Maps JavaScript API key</label>
-          <input id="gmapsKey" type="password" autocomplete="off" placeholder="Paste key — stored only in this browser" />
+          <input id="gmapsKey" type="password" autocomplete="off" placeholder="Only for opening index.html without the server" />
         </div>
       </div>
       <div class="btns">
         <button class="ghost" id="saveKeyBtn" type="button">Save key</button>
         <button class="ghost" id="clearKeyBtn" type="button">Clear key</button>
       </div>
-      <p class="meta" style="margin-top:8px">Without a key, the map uses OpenStreetMap pins (same stations). With a key, Google Maps tiles + markers. Restrict the key to your GitHub Pages domain.</p>
+      <p class="meta" style="margin-top:8px">On the password-protected server the key comes from the backend env — this panel is hidden. Local file open can still paste a key here.</p>
     </details>
     <p id="status"></p>
+    <p class="meta" id="logoutRow" style="display:none;margin-top:8px"><a href="/logout" style="color:var(--acc)">Log out</a></p>
   </div>
 
   <div id="mapCard" class="card">
@@ -143,9 +144,16 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZsMN4qlbv32uBAVcUyW6ZgRuMQ=" crossorigin=""></script>
 <script>
+/*__GMAPS_INJECT__*/
 const META = __META__;
 const STATIONS = __STATIONS__;
 const KEY_STORAGE = "cngPlanner.gmapsKey";
+if (window.__CNG_SERVER__) {
+  var _panel = document.getElementById("mapsKeyPanel");
+  if (_panel) _panel.style.display = "none";
+  var _logout = document.getElementById("logoutRow");
+  if (_logout) _logout.style.display = "block";
+}
 
 function havKm(a, b) {
   const R = 6371, to = Math.PI / 180;
@@ -247,12 +255,8 @@ var googleMarkers = [];
 var googleMapsLoading = false;
 
 function getMapsKey() {
+  if (window.__GMAPS_KEY__) return String(window.__GMAPS_KEY__);
   try {
-    var q = new URLSearchParams(location.search).get("mapsKey");
-    if (q) {
-      localStorage.setItem(KEY_STORAGE, q);
-      return q;
-    }
     return localStorage.getItem(KEY_STORAGE) || "";
   } catch (e) { return ""; }
 }

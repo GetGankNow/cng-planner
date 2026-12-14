@@ -3,7 +3,8 @@ apk/
 *.apk
 *.har
 .env
-.env.*
+.env.local
+!.env.example
 *.pem
 id_ed25519
 id_rsa
