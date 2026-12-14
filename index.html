@@ -439,13 +439,23 @@ function run(pos) {
 document.getElementById("locBtn").onclick = function () {
   setStatus("Getting GPS…");
   if (!navigator.geolocation) {
-    setStatus("GPS not available — use Enter coords. On iPhone, host this page on HTTPS for GPS.");
+    setStatus("GPS not available on this browser — use Enter coords.");
     return;
   }
   navigator.geolocation.getCurrentPosition(
     function (p) { run({ lat: p.coords.latitude, lon: p.coords.longitude }); },
-    function (err) { setStatus("GPS failed: " + err.message + " — host on HTTPS or enter coords."); },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+    function (err) {
+      var code = err && err.code;
+      // 1 = PERMISSION_DENIED, 2 = POSITION_UNAVAILABLE, 3 = TIMEOUT
+      if (code === 1) {
+        setStatus("Location blocked in Safari. iPhone: Settings → Privacy → Location Services → ON, then Safari → While Using. On this site: aA → Website Settings → Location → Allow. Then reload and tap again. Or use Enter coords.");
+      } else if (code === 3) {
+        setStatus("GPS timed out — try again outdoors, or use Enter coords.");
+      } else {
+        setStatus("GPS failed (" + (err && err.message ? err.message : "unavailable") + "). Use Enter coords, or allow Location for Safari.");
+      }
+    },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
   );
 };
 document.getElementById("manualBtn").onclick = function () {
