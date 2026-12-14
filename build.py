@@ -65,13 +65,12 @@ button{appearance:none;border:0;border-radius:12px;padding:13px 12px;font-weight
 #mapCard{display:none;padding:0;overflow:hidden;position:relative}
 #mapCard.show{display:block}
 #mapWrap{position:relative}
-#map{height:min(52vh,420px);width:100%;border-radius:16px;background:#0d1812}
+#map{height:min(52vh,420px);width:100%;border-radius:16px 16px 0 0;background:#0d1812}
+#searchHereBar{display:none;padding:10px 14px;border-top:1px solid var(--line);background:#101c15}
+#searchHereBar.show{display:block}
 #searchHereBtn{
-  display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);
-  z-index:1000;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;
-  background:var(--acc);color:#062016;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;
-  white-space:nowrap}
-#searchHereBtn.show{display:block}
+  width:100%;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;
+  background:var(--acc);color:#062016;cursor:pointer}
 #mapMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;
   padding:10px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
 #mapMeta a{color:var(--acc)}
@@ -143,6 +142,8 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
   <div id="mapCard" class="card">
     <div id="mapWrap">
       <div id="map" role="img" aria-label="Map of reachable CNG stations"></div>
+    </div>
+    <div id="searchHereBar">
       <button type="button" id="searchHereBtn">Search here</button>
     </div>
     <div id="mapMeta">
@@ -291,17 +292,31 @@ var mapMoveQuiet = false;
 var leafletSearchWired = false;
 var googleSearchWired = false;
 var pendingMapCenter = null;
+var mapAnchor = null; // map center after last search/fit — compare pans to this
 
 function showSearchHere(show) {
-  var btn = document.getElementById("searchHereBtn");
-  if (!btn) return;
-  if (show) btn.classList.add("show");
-  else btn.classList.remove("show");
+  var bar = document.getElementById("searchHereBar");
+  if (!bar) return;
+  if (show) bar.classList.add("show");
+  else bar.classList.remove("show");
+}
+function currentMapCenter() {
+  if (googleMap && googleMap.getCenter) {
+    var gc = googleMap.getCenter();
+    if (gc) return { lat: gc.lat(), lon: gc.lng() };
+  }
+  if (leafletMap) {
+    var lc = leafletMap.getCenter();
+    if (lc) return { lat: lc.lat, lon: lc.lng };
+  }
+  return null;
 }
 function onMapViewChanged(center) {
-  if (mapMoveQuiet || !lastPos || !center) return;
-  var moved = havKm(lastPos, center);
-  if (moved < 1.2) {
+  if (mapMoveQuiet || !center) return;
+  var anchor = mapAnchor || lastPos;
+  if (!anchor) return;
+  var moved = havKm(anchor, center);
+  if (moved < 0.35) {
     showSearchHere(false);
     pendingMapCenter = null;
     return;
@@ -311,8 +326,14 @@ function onMapViewChanged(center) {
 }
 function withQuietMapMove(fn) {
   mapMoveQuiet = true;
+  showSearchHere(false);
   try { fn(); } finally {
-    setTimeout(function () { mapMoveQuiet = false; showSearchHere(false); }, 400);
+    setTimeout(function () {
+      mapMoveQuiet = false;
+      mapAnchor = currentMapCenter() || lastPos;
+      showSearchHere(false);
+      pendingMapCenter = null;
+    }, 700);
   }
 }
 
@@ -352,10 +373,12 @@ function ensureLeaflet() {
   leafletLayer = L.layerGroup().addTo(leafletMap);
   if (!leafletSearchWired) {
     leafletSearchWired = true;
-    leafletMap.on("moveend", function () {
+    function leafMoved() {
       var c = leafletMap.getCenter();
       onMapViewChanged({ lat: c.lat, lon: c.lng });
-    });
+    }
+    leafletMap.on("moveend", leafMoved);
+    leafletMap.on("dragend", leafMoved);
   }
   return leafletMap;
 }
@@ -426,6 +449,11 @@ function renderGoogle(pos, list) {
   if (!googleSearchWired) {
     googleSearchWired = true;
     googleMap.addListener("idle", function () {
+      var c = googleMap.getCenter();
+      if (!c) return;
+      onMapViewChanged({ lat: c.lat(), lon: c.lng() });
+    });
+    googleMap.addListener("dragend", function () {
       var c = googleMap.getCenter();
       if (!c) return;
       onMapViewChanged({ lat: c.lat(), lon: c.lng() });
@@ -539,16 +567,7 @@ function run(pos) {
   showSearchHere(false);
 }
 document.getElementById("searchHereBtn").onclick = function () {
-  var center = pendingMapCenter;
-  if (!center) {
-    if (googleMap && googleMap.getCenter) {
-      var gc = googleMap.getCenter();
-      center = { lat: gc.lat(), lon: gc.lng() };
-    } else if (leafletMap) {
-      var lc = leafletMap.getCenter();
-      center = { lat: lc.lat, lon: lc.lng };
-    }
-  }
+  var center = pendingMapCenter || currentMapCenter();
   if (!center) return;
   showSearchHere(false);
   setStatus("Searching map area…");
