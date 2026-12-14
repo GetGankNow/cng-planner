@@ -1,0 +1,14 @@
+# Local / heavy dumps — not needed for the website
+apk/
+*.apk
+*.har
+.env
+.env.*
+*.pem
+id_ed25519
+id_rsa
+.DS_Store
+Thumbs.db
+node_modules/
+.vscode/
+.idea/
