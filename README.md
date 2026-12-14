@@ -29,12 +29,22 @@ Public static host — no secret storage. Map uses OpenStreetMap unless you past
 
 - Rank reachable CNG stations from GPS / coords
 - CNG + petrol range with safety reserve
-- Map pins (Google Maps when server key is set, else OpenStreetMap)
+- Map pins colored by **toll exit risk** (green = stay on network / no casello)
 - Tap station → Google Maps directions
+
+### Toll exit logic
+
+| Pin | Meaning |
+|---|---|
+| **Green** | No paid exit/re-enter (IT official autostrada ADS, or DE no car toll) |
+| **Orange** | Exit + re-enter closed toll (IT/GR casello — usually costs more) |
+
+Italy green pins = official Osservatorio Carburanti motorway Metano list (`carburanti.mise.gov.it`).
 
 ## Rebuild station HTML
 
 ```bash
+python enrich_toll_access.py   # refresh MISE autostrada Metano tags
 python build.py
 ```
 

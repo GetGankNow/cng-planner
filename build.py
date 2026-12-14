@@ -86,7 +86,7 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 </head>
 <body>
   <h1>Leon TGI · CNG Planner</h1>
-  <p class="sub">CNG stations on your route · map pins for reachable stops</p>
+  <p class="sub">Green pins = fill without paying a toll exit · Orange = exit + re-enter</p>
   <div class="card">
     <div class="row">
       <div>
@@ -103,7 +103,7 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
         <label for="mode">Preference</label>
         <select id="mode">
           <option value="nearest">Nearest reachable</option>
-          <option value="highway">Prefer highway / corridor</option>
+          <option value="highway">Prefer no toll exit (ADS)</option>
         </select>
       </div>
       <div>
@@ -189,11 +189,16 @@ function rankStations(pos, cngKm, petrolKm, reservePct, preferHighway) {
       fuel = "petrol-bridge";
     }
     const hwy = s.highwayScore >= 50;
+    const noExit = s.tollAccess === "on_network" || s.tollAccess === "no_toll";
     let score = (fuel === "cng" ? 100000 : 0) - d * 100;
+    // Strongly prefer official motorway ADS (no casello exit/re-enter)
+    if (s.tollAccess === "on_network") score += preferHighway ? 25000 : 4000;
+    else if (s.tollAccess === "no_toll") score += preferHighway ? 2000 : 400;
+    else if (s.tollAccess === "exit_reenter") score -= preferHighway ? 8000 : 500;
     if (preferHighway) score += Math.min(8, s.highwayScore / 20) * 100;
     else if (hwy) score += 150;
     out.push({
-      s: s, d: d, fuel: fuel, hwy: hwy, score: score,
+      s: s, d: d, fuel: fuel, hwy: hwy, noExit: noExit, score: score,
       petrolNeeded: fuel === "petrol-bridge" ? Math.max(0, d - cng) : 0
     });
   }
@@ -205,20 +210,18 @@ function esc(t) {
     return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
   });
 }
-/** Green = on motorway corridor without a real exit detour; orange = off / needs exit. */
-function isOnHighwayNoExit(s) {
-  var hint = String(s.highwayHint || "").toLowerCase();
-  if (hint.indexOf("on corridor") !== -1) return true;
-  if (typeof s.routeDistKm === "number" && s.routeDistKm <= 2.5) return true;
-  // Typical in-network services (Autohof / Raststätte / Autogrill / ADS)
-  if (/autohof|highway services|rest area|area di servizio|autogrill/.test(hint)) return true;
-  return false;
+/** Green = no paid casello exit/re-enter; orange = exit toll network. */
+function noTollExit(s) {
+  return s.tollAccess === "on_network" || s.tollAccess === "no_toll";
 }
 function pinKind(r) {
-  return isOnHighwayNoExit(r.s) ? "hwy" : "off";
+  return noTollExit(r.s) ? "hwy" : "off";
 }
 function pinColor(r) {
-  return isOnHighwayNoExit(r.s) ? "#3dd68c" : "#ff8a3d";
+  return noTollExit(r.s) ? "#3dd68c" : "#ff8a3d";
+}
+function tollLabel(s) {
+  return s.tollLabel || (noTollExit(s) ? "No toll exit" : "Exit + re-enter toll");
 }
 function render(list) {
   const box = document.getElementById("results");
@@ -230,19 +233,23 @@ function render(list) {
     const s = r.s;
     const title = esc(s.name) + (s.street ? " · " + esc(s.street) : "");
     const pills = [];
-    if (isOnHighwayNoExit(s)) pills.push('<span class="pill ok">On highway · no exit</span>');
-    else pills.push('<span class="pill off">Off highway / exit</span>');
+    if (noTollExit(s)) pills.push('<span class="pill ok">' + esc(tollLabel(s)) + "</span>");
+    else pills.push('<span class="pill off">' + esc(tollLabel(s)) + "</span>");
+    if (s.miseHighway) pills.push('<span class="pill">' + esc(s.miseHighway) + "</span>");
     if (r.fuel === "cng") pills.push('<span class="pill ok">Reachable on CNG</span>');
     else pills.push('<span class="pill warn">Need ~' + Math.ceil(r.petrolNeeded) + " km petrol</span>");
     pills.push('<span class="pill">' + r.d.toFixed(0) + " km</span>");
     if (s.country) pills.push('<span class="pill">' + esc(s.country) + "</span>");
     var advice;
-    if (r.fuel === "cng") {
+    if (s.tollNote) {
+      advice = (i === 0 ? "Recommended: " : "") + s.tollNote;
+    } else if (r.fuel === "cng") {
       advice = (i === 0 ? "Recommended: " : "") + "Reachable on CNG only. Tap to open Google Maps.";
     } else {
       advice = "Drive ~" + Math.ceil(r.petrolNeeded) + " km on petrol after CNG empty, then refill CNG. Tap for Maps.";
     }
     const hintBits = [];
+    if (s.miseName) hintBits.push("ADS " + esc(s.miseName));
     if (s.highwayHint) hintBits.push(esc(s.highwayHint));
     if (s.hours) hintBits.push(esc(s.hours));
     if (s.payment) hintBits.push(esc(s.payment));
@@ -257,7 +264,7 @@ function render(list) {
       '<div class="tags">' + pills.join("") + "</div>" +
       priceHtml +
       hint +
-      '<div class="advice">' + advice + "</div></a>";
+      '<div class="advice">' + esc(advice) + "</div></a>";
   }).join("");
 }
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
@@ -325,10 +332,11 @@ function renderLeaflet(pos, list) {
       iconAnchor: [14, 28]
     });
     var s = r.s;
-    var hwyLabel = isOnHighwayNoExit(s) ? "On highway · no exit" : "Off highway / exit";
+    var hwyLabel = tollLabel(s);
     var html = "<strong>" + (i + 1) + ". " + esc(s.name) + "</strong><br>" +
       esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
-      "<br>" + r.d.toFixed(0) + " km · " + hwyLabel +
+      "<br>" + r.d.toFixed(0) + " km · " + esc(hwyLabel) +
+      (s.miseHighway ? "<br>" + esc(s.miseHighway) : "") +
       "<br>" + (r.fuel === "cng" ? "CNG only" : "needs petrol bridge") +
       '<br><a href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Directions</a>';
     L.marker([s.lat, s.lon], { icon: icon, title: s.name })
@@ -341,7 +349,7 @@ function renderLeaflet(pos, list) {
     if (bounds.length === 1) map.setView(bounds[0], 11);
     else map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
   }, 50);
-  updateMapMeta("Green = on highway · Orange = exit/off · OSM", pos, list);
+  updateMapMeta("Green = no casello · Orange = exit+reenter toll", pos, list);
 }
 
 function clearGoogleMarkers() {
@@ -387,7 +395,7 @@ function renderGoogle(pos, list) {
   list.forEach(function (r, i) {
     var s = r.s;
     var color = pinColor(r);
-    var hwyLabel = isOnHighwayNoExit(s) ? "On highway · no exit" : "Off highway / exit";
+    var hwyLabel = tollLabel(s);
     var m = new google.maps.Marker({
       position: { lat: s.lat, lng: s.lon },
       map: googleMap,
@@ -403,9 +411,11 @@ function renderGoogle(pos, list) {
       }
     });
     var info = new google.maps.InfoWindow({
-      content: "<div style='color:#111;max-width:220px'><strong>" + (i + 1) + ". " + esc(s.name) +
+      content: "<div style='color:#111;max-width:240px'><strong>" + (i + 1) + ". " + esc(s.name) +
         "</strong><br>" + esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
-        "<br>" + r.d.toFixed(0) + " km · " + hwyLabel +
+        "<br>" + r.d.toFixed(0) + " km · " + esc(hwyLabel) +
+        (s.miseHighway ? "<br>" + esc(s.miseHighway + (s.miseName ? " · " + s.miseName : "")) : "") +
+        (s.tollNote ? "<br><small>" + esc(s.tollNote) + "</small>" : "") +
         "<br><a href='" + mapsUrl(s) +
         "' target='_blank' rel='noopener'>Directions</a></div>"
     });
@@ -414,7 +424,7 @@ function renderGoogle(pos, list) {
     bounds.extend(m.getPosition());
   });
   googleMap.fitBounds(bounds, 48);
-  updateMapMeta("Google Maps · green = on highway · orange = exit/off", pos, list);
+  updateMapMeta("Google · green = ADS no casello · orange = exit+reenter", pos, list);
 }
 
 function loadGoogleMaps(key, cb) {
