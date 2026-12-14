@@ -74,10 +74,11 @@ button{appearance:none;border:0;border-radius:12px;padding:13px 12px;font-weight
   border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);
   display:flex;align-items:center;justify-content:center}
 .pin span{transform:rotate(45deg);font-size:11px;font-weight:700;color:#062016}
-.pin.cng{background:var(--acc)}
-.pin.bridge{background:var(--warn)}
+.pin.hwy{background:var(--acc)}
+.pin.off{background:#ff8a3d}
 .pin.you{background:#4da3ff;border-radius:50%;transform:none}
 .pin.you span{transform:none;color:#041018;font-size:10px}
+.pill.off{color:#2a1400;background:#ff8a3d}
 .gm-style .gm-style-iw-c{border-radius:12px}
 details.map-key{margin-top:8px}
 details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
@@ -204,6 +205,21 @@ function esc(t) {
     return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
   });
 }
+/** Green = on motorway corridor without a real exit detour; orange = off / needs exit. */
+function isOnHighwayNoExit(s) {
+  var hint = String(s.highwayHint || "").toLowerCase();
+  if (hint.indexOf("on corridor") !== -1) return true;
+  if (typeof s.routeDistKm === "number" && s.routeDistKm <= 2.5) return true;
+  // Typical in-network services (Autohof / Raststätte / Autogrill / ADS)
+  if (/autohof|highway services|rest area|area di servizio|autogrill/.test(hint)) return true;
+  return false;
+}
+function pinKind(r) {
+  return isOnHighwayNoExit(r.s) ? "hwy" : "off";
+}
+function pinColor(r) {
+  return isOnHighwayNoExit(r.s) ? "#3dd68c" : "#ff8a3d";
+}
 function render(list) {
   const box = document.getElementById("results");
   if (!list.length) {
@@ -214,7 +230,8 @@ function render(list) {
     const s = r.s;
     const title = esc(s.name) + (s.street ? " · " + esc(s.street) : "");
     const pills = [];
-    if (r.hwy) pills.push('<span class="pill ok">Highway / corridor</span>');
+    if (isOnHighwayNoExit(s)) pills.push('<span class="pill ok">On highway · no exit</span>');
+    else pills.push('<span class="pill off">Off highway / exit</span>');
     if (r.fuel === "cng") pills.push('<span class="pill ok">Reachable on CNG</span>');
     else pills.push('<span class="pill warn">Need ~' + Math.ceil(r.petrolNeeded) + " km petrol</span>");
     pills.push('<span class="pill">' + r.d.toFixed(0) + " km</span>");
@@ -301,18 +318,18 @@ function renderLeaflet(pos, list) {
     .addTo(leafletLayer);
   bounds.push([pos.lat, pos.lon]);
   list.forEach(function (r, i) {
-    var kind = r.fuel === "cng" ? "cng" : "bridge";
     var icon = L.divIcon({
       className: "",
-      html: pinHtml(String(i + 1), kind),
+      html: pinHtml(String(i + 1), pinKind(r)),
       iconSize: [28, 28],
       iconAnchor: [14, 28]
     });
     var s = r.s;
+    var hwyLabel = isOnHighwayNoExit(s) ? "On highway · no exit" : "Off highway / exit";
     var html = "<strong>" + (i + 1) + ". " + esc(s.name) + "</strong><br>" +
       esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
-      "<br>" + r.d.toFixed(0) + " km · " +
-      (r.fuel === "cng" ? "CNG only" : "needs petrol bridge") +
+      "<br>" + r.d.toFixed(0) + " km · " + hwyLabel +
+      "<br>" + (r.fuel === "cng" ? "CNG only" : "needs petrol bridge") +
       '<br><a href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Directions</a>';
     L.marker([s.lat, s.lon], { icon: icon, title: s.name })
       .bindPopup(html)
@@ -324,7 +341,7 @@ function renderLeaflet(pos, list) {
     if (bounds.length === 1) map.setView(bounds[0], 11);
     else map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
   }, 50);
-  updateMapMeta("OpenStreetMap pins (add Google key for Google Maps)", pos, list);
+  updateMapMeta("Green = on highway · Orange = exit/off · OSM", pos, list);
 }
 
 function clearGoogleMarkers() {
@@ -369,11 +386,12 @@ function renderGoogle(pos, list) {
   bounds.extend(you.getPosition());
   list.forEach(function (r, i) {
     var s = r.s;
-    var color = r.fuel === "cng" ? "#3dd68c" : "#f0b429";
+    var color = pinColor(r);
+    var hwyLabel = isOnHighwayNoExit(s) ? "On highway · no exit" : "Off highway / exit";
     var m = new google.maps.Marker({
       position: { lat: s.lat, lng: s.lon },
       map: googleMap,
-      title: s.name,
+      title: s.name + " — " + hwyLabel,
       label: { text: String(i + 1), color: "#062016", fontWeight: "700" },
       icon: {
         path: google.maps.SymbolPath.CIRCLE,
@@ -387,7 +405,8 @@ function renderGoogle(pos, list) {
     var info = new google.maps.InfoWindow({
       content: "<div style='color:#111;max-width:220px'><strong>" + (i + 1) + ". " + esc(s.name) +
         "</strong><br>" + esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
-        "<br>" + r.d.toFixed(0) + " km<br><a href='" + mapsUrl(s) +
+        "<br>" + r.d.toFixed(0) + " km · " + hwyLabel +
+        "<br><a href='" + mapsUrl(s) +
         "' target='_blank' rel='noopener'>Directions</a></div>"
     });
     m.addListener("click", function () { info.open({ map: googleMap, anchor: m }); });
@@ -395,7 +414,7 @@ function renderGoogle(pos, list) {
     bounds.extend(m.getPosition());
   });
   googleMap.fitBounds(bounds, 48);
-  updateMapMeta("Google Maps · " + list.length + " stations", pos, list);
+  updateMapMeta("Google Maps · green = on highway · orange = exit/off", pos, list);
 }
 
 function loadGoogleMaps(key, cb) {
