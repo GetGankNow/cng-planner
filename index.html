@@ -49,9 +49,16 @@ button{appearance:none;border:0;border-radius:12px;padding:13px 12px;font-weight
 .petrol strong{color:var(--ink);font-weight:650}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .advice{font-size:.88rem;margin:6px 0 0}
-#mapCard{display:none;padding:0;overflow:hidden}
+#mapCard{display:none;padding:0;overflow:hidden;position:relative}
 #mapCard.show{display:block}
+#mapWrap{position:relative}
 #map{height:min(52vh,420px);width:100%;border-radius:16px;background:#0d1812}
+#searchHereBtn{
+  display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);
+  z-index:1000;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;
+  background:var(--acc);color:#062016;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;
+  white-space:nowrap}
+#searchHereBtn.show{display:block}
 #mapMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;
   padding:10px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
 #mapMeta a{color:var(--acc)}
@@ -121,7 +128,10 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
   </div>
 
   <div id="mapCard" class="card">
-    <div id="map" role="img" aria-label="Map of reachable CNG stations"></div>
+    <div id="mapWrap">
+      <div id="map" role="img" aria-label="Map of reachable CNG stations"></div>
+      <button type="button" id="searchHereBtn">Search here</button>
+    </div>
     <div id="mapMeta">
       <span id="mapEngine">Map</span>
       <a id="openAllMaps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
@@ -264,6 +274,34 @@ var leafletLayer = null;
 var googleMap = null;
 var googleMarkers = [];
 var googleMapsLoading = false;
+var mapMoveQuiet = false;
+var leafletSearchWired = false;
+var googleSearchWired = false;
+var pendingMapCenter = null;
+
+function showSearchHere(show) {
+  var btn = document.getElementById("searchHereBtn");
+  if (!btn) return;
+  if (show) btn.classList.add("show");
+  else btn.classList.remove("show");
+}
+function onMapViewChanged(center) {
+  if (mapMoveQuiet || !lastPos || !center) return;
+  var moved = havKm(lastPos, center);
+  if (moved < 1.2) {
+    showSearchHere(false);
+    pendingMapCenter = null;
+    return;
+  }
+  pendingMapCenter = center;
+  showSearchHere(true);
+}
+function withQuietMapMove(fn) {
+  mapMoveQuiet = true;
+  try { fn(); } finally {
+    setTimeout(function () { mapMoveQuiet = false; showSearchHere(false); }, 400);
+  }
+}
 
 function getMapsKey() {
   if (window.__GMAPS_KEY__) return String(window.__GMAPS_KEY__);
@@ -299,10 +337,18 @@ function ensureLeaflet() {
     attribution: "&copy; OpenStreetMap"
   }).addTo(leafletMap);
   leafletLayer = L.layerGroup().addTo(leafletMap);
+  if (!leafletSearchWired) {
+    leafletSearchWired = true;
+    leafletMap.on("moveend", function () {
+      var c = leafletMap.getCenter();
+      onMapViewChanged({ lat: c.lat, lon: c.lng });
+    });
+  }
   return leafletMap;
 }
 function renderLeaflet(pos, list) {
   showMapCard();
+  showSearchHere(false);
   var map = ensureLeaflet();
   clearLeaflet();
   var bounds = [];
@@ -332,9 +378,11 @@ function renderLeaflet(pos, list) {
     bounds.push([s.lat, s.lon]);
   });
   setTimeout(function () {
-    map.invalidateSize();
-    if (bounds.length === 1) map.setView(bounds[0], 11);
-    else map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
+    withQuietMapMove(function () {
+      map.invalidateSize();
+      if (bounds.length === 1) map.setView(bounds[0], 11);
+      else map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
+    });
   }, 50);
   updateMapMeta("Green = no casello · Orange = exit+reenter toll", pos, list);
 }
@@ -345,6 +393,7 @@ function clearGoogleMarkers() {
 }
 function renderGoogle(pos, list) {
   showMapCard();
+  showSearchHere(false);
   if (!googleMap) {
     googleMap = new google.maps.Map(document.getElementById("map"), {
       mapTypeControl: false,
@@ -359,6 +408,14 @@ function renderGoogle(pos, list) {
         { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a3a30" }] },
         { featureType: "water", elementType: "geometry", stylers: [{ color: "#0c1410" }] }
       ]
+    });
+  }
+  if (!googleSearchWired) {
+    googleSearchWired = true;
+    googleMap.addListener("idle", function () {
+      var c = googleMap.getCenter();
+      if (!c) return;
+      onMapViewChanged({ lat: c.lat(), lon: c.lng() });
     });
   }
   clearGoogleMarkers();
@@ -410,7 +467,7 @@ function renderGoogle(pos, list) {
     googleMarkers.push(m);
     bounds.extend(m.getPosition());
   });
-  googleMap.fitBounds(bounds, 48);
+  withQuietMapMove(function () { googleMap.fitBounds(bounds, 48); });
   updateMapMeta("Google · green = ADS no casello · orange = exit+reenter", pos, list);
 }
 
@@ -445,6 +502,7 @@ function renderMap(pos, list) {
         try { leafletMap.remove(); } catch (e) {}
         leafletMap = null;
         leafletLayer = null;
+        leafletSearchWired = false;
         document.getElementById("map").innerHTML = "";
       }
       renderGoogle(pos, list);
@@ -464,7 +522,25 @@ function run(pos) {
   render(list);
   renderMap(pos, list);
   lastPos = pos;
+  pendingMapCenter = null;
+  showSearchHere(false);
 }
+document.getElementById("searchHereBtn").onclick = function () {
+  var center = pendingMapCenter;
+  if (!center) {
+    if (googleMap && googleMap.getCenter) {
+      var gc = googleMap.getCenter();
+      center = { lat: gc.lat(), lon: gc.lng() };
+    } else if (leafletMap) {
+      var lc = leafletMap.getCenter();
+      center = { lat: lc.lat, lon: lc.lng };
+    }
+  }
+  if (!center) return;
+  showSearchHere(false);
+  setStatus("Searching map area…");
+  run(center);
+};
 document.getElementById("locBtn").onclick = function () {
   setStatus("Getting GPS…");
   if (!navigator.geolocation) {
