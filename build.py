@@ -114,7 +114,7 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
       </div>
       <div>
         <label for="reserve">Safety reserve %</label>
-        <input id="reserve" type="number" inputmode="decimal" min="0" max="30" step="1" value="12" />
+        <input id="reserve" type="number" inputmode="decimal" min="0" max="30" step="1" value="5" />
       </div>
     </div>
     <div class="btns">
