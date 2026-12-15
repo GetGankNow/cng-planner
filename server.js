@@ -68,33 +68,39 @@ function loginPage(errorMsg) {
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>CNG Planner · Login</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<title>CNG Planner</title>
 <style>
-:root{--bg:#0c1410;--card:#142019;--ink:#e8f2ea;--muted:#8aa894;--acc:#3dd68c;--line:#24352b;--bad:#ff6b6b}
-*{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;
-  background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-.card{width:min(100%,380px);background:var(--card);border:1px solid var(--line);
-  border-radius:16px;padding:22px}
-h1{font-size:1.15rem;margin:0 0 6px}
-p{color:var(--muted);font-size:.9rem;margin:0 0 14px}
-label{display:block;font-size:.75rem;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
-input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
-  background:#0d1812;color:var(--ink);font:inherit;margin:0 0 12px}
-button{width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:650;
-  background:var(--acc);color:#062016;cursor:pointer}
-.err{color:var(--bad);margin:0 0 12px}
+:root{--ground:#F2F2F7;--surface:#fff;--label:#000;--label-2:rgba(60,60,67,.6);--tint:#007AFF;--bad:#FF3B30;
+  --glass:rgba(255,255,255,.72);--glass-edge:rgba(0,0,0,.18);color-scheme:light dark;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root{--ground:#000;--surface:#1C1C1E;--label:#F5F5F7;--label-2:rgba(235,235,245,.6);
+  --tint:#0A84FF;--glass:rgba(60,60,67,.62);--glass-edge:rgba(255,255,255,.22)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;
+  background:var(--ground);color:var(--label);font:17px/1.3 var(--font);-webkit-font-smoothing:antialiased}
+.card{width:min(100%,380px);background:var(--surface);border-radius:26px;padding:22px 18px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04), 0 0 0 .5px var(--glass-edge)}
+h1{font-size:28px;line-height:34px;font-weight:700;letter-spacing:.36px;margin:0 0 6px}
+p{color:var(--label-2);font-size:15px;line-height:20px;margin:0 0 18px}
+label{display:block;font-size:13px;color:var(--label-2);margin:0 0 6px}
+input{width:100%;padding:14px 16px;border-radius:14px;border:0;background:rgba(120,120,128,.12);
+  color:var(--label);font:inherit;margin:0 0 14px;outline:none}
+button{width:100%;border:0;border-radius:999px;padding:14px;font:inherit;font-weight:600;
+  background:var(--tint);color:#fff;cursor:pointer}
+.err{color:var(--bad);margin:0 0 12px;font-size:15px}
 </style>
 </head>
 <body>
   <form class="card" method="post" action="/login" autocomplete="current-password">
     <h1>CNG Planner</h1>
-    <p>Password required to open the planner.</p>
+    <p>Enter the password to continue.</p>
     ${err}
     <label for="password">Password</label>
     <input id="password" name="password" type="password" required autofocus />
-    <button type="submit">Sign in</button>
+    <button type="submit">Continue</button>
   </form>
 </body>
 </html>`;

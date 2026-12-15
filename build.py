@@ -17,142 +17,259 @@ html = r'''<!DOCTYPE html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="theme-color" content="#0b3d2e" />
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>CNG Planner</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
+/* iOS 27 Liquid Glass — content layer + floating glass controls (HIG materials) */
 :root{
-  --bg:#0c1410; --card:#142019; --ink:#e8f2ea; --muted:#8aa894;
-  --acc:#3dd68c; --warn:#f0b429; --line:#24352b;
-  --safe:env(safe-area-inset-bottom,0px);
+  --ground:#F2F2F7; --ground-2:#EBEBF0; --surface:#FFFFFF; --surface-2:#F2F2F7;
+  --label:#000000; --label-2:rgba(60,60,67,.6); --label-3:rgba(60,60,67,.3);
+  --separator:rgba(60,60,67,.29); --fill:rgba(120,120,128,.12);
+  --tint:#007AFF; --on-tint:#fff;
+  --sys-green:#34C759; --sys-orange:#FF9500; --sys-yellow:#FFCC00; --sys-blue:#007AFF;
+  --glass:rgba(255,255,255,.72); --glass-thick:rgba(242,242,247,.94);
+  --glass-edge:rgba(0,0,0,.18); --glass-rim:rgba(255,255,255,.9);
+  --glass-blur:saturate(180%) blur(40px);
+  --glass-shadow:0 8px 32px rgba(0,0,0,.12), 0 0 0 .5px var(--glass-edge), inset 0 .5px 0 rgba(255,255,255,.85), inset 0 0 0 .5px rgba(255,255,255,.35);
+  --r-xl:34px; --r-lg:26px; --r-md:20px; --r-sm:14px; --r-pill:999px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --pad:16px; --bar-h:64px;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ground:#000000; --ground-2:#0A0A0A; --surface:#1C1C1E; --surface-2:#2C2C2E;
+    --label:#F5F5F7; --label-2:rgba(235,235,245,.6); --label-3:rgba(235,235,245,.3);
+    --separator:rgba(84,84,88,.65); --fill:rgba(120,120,128,.24);
+    --tint:#0A84FF; --on-tint:#fff;
+    --sys-green:#30D158; --sys-orange:#FF9F0A; --sys-yellow:#FFD60A; --sys-blue:#0A84FF;
+    /* iOS 27: dark glass is lighter for legibility */
+    --glass:rgba(60,60,67,.62); --glass-thick:rgba(44,44,46,.94);
+    --glass-edge:rgba(255,255,255,.22); --glass-rim:rgba(255,255,255,.35);
+    --glass-shadow:0 10px 36px rgba(0,0,0,.45), 0 0 0 .5px var(--glass-edge), inset 0 .5px 0 rgba(255,255,255,.28), inset 0 0 0 .5px rgba(255,255,255,.12);
+  }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
-  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-body{min-height:100dvh;padding:12px 14px calc(18px + var(--safe))}
-h1{font-size:1.15rem;margin:4px 0 2px;font-weight:700}
-.sub{color:var(--muted);font-size:.82rem;margin:0 0 14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
-label{display:block;font-size:.75rem;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 10px}
-input,select,button{font:inherit}
-input[type=number],input[type=password],input[type=text]{
-  width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
-  background:#0d1812;color:var(--ink);outline:none}
-input:focus,select:focus{border-color:var(--acc)}
-select{
-  width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
-  background:#0d1812;color:var(--ink)}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-button{appearance:none;border:0;border-radius:12px;padding:13px 12px;font-weight:650}
-.primary{background:var(--acc);color:#062016}
-.ghost{background:#1a2a20;color:var(--ink);border:1px solid var(--line)}
-.pill{display:inline-flex;font-size:.75rem;padding:4px 8px;border-radius:999px;background:#1a2a20;color:var(--muted)}
-.pill.ok{color:#062016;background:var(--acc)}
-.pill.warn{color:#2a1d00;background:var(--warn)}
-#status{font-size:.85rem;color:var(--muted);margin:8px 0 0;min-height:1.2em}
-.list{display:flex;flex-direction:column;gap:10px}
-.station{display:block;text-decoration:none;color:inherit;background:var(--card);
-  border:1px solid var(--line);border-radius:16px;padding:14px}
-.station:active{transform:scale(.985)}
-.station h2{margin:0 0 6px;font-size:1rem}
-.meta{color:var(--muted);font-size:.82rem;margin:0 0 6px}
-.price{font-size:.9rem;margin:2px 0 2px;color:var(--acc)}
-.petrol{font-size:.85rem;margin:0 0 6px;color:var(--muted)}
-.petrol strong{color:var(--ink);font-weight:650}
-.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-.advice{font-size:.88rem;margin:6px 0 0}
-#mapCard{display:none;padding:0;overflow:hidden;position:relative}
+html,body{margin:0;padding:0;background:var(--ground);color:var(--label);font-family:var(--font);
+  -webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+body{min-height:100dvh;padding:calc(8px + var(--safe-t)) var(--pad) calc(96px + var(--safe-b))}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1200px 700px at 10% -10%, rgba(0,122,255,.10), transparent 55%),
+    radial-gradient(900px 600px at 100% 0%, rgba(52,199,89,.08), transparent 50%),
+    linear-gradient(180deg, var(--ground) 0%, var(--ground-2) 100%);
+}
+@media (prefers-color-scheme:dark){
+  body::before{
+    background:
+      radial-gradient(1000px 600px at 15% -5%, rgba(10,132,255,.16), transparent 55%),
+      radial-gradient(800px 500px at 95% 5%, rgba(48,209,88,.10), transparent 50%),
+      linear-gradient(180deg, #000 0%, #0A0A0C 100%);
+  }
+}
+
+/* Large Title */
+.page-title{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.37px;margin:4px 0 4px}
+.page-sub{margin:0 0 18px;font-size:15px;line-height:20px;font-weight:400;color:var(--label-2)}
+
+/* Content-layer surfaces (NOT Liquid Glass) */
+.section-label{
+  margin:18px 4px 8px;font-size:13px;line-height:18px;font-weight:400;
+  color:var(--label-2);text-transform:uppercase;letter-spacing:-.08px}
+.group{
+  background:var(--surface);border-radius:var(--r-lg);overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.04);margin:0 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr}
+.field{padding:11px 16px;min-width:0}
+.field + .field{border-left:.5px solid var(--separator)}
+.field-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 16px;border-top:.5px solid var(--separator)}
+.field-row:first-child{border-top:0}
+label{display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 4px;font-weight:400}
+.field-row label{margin:0;flex:1;font-size:17px;line-height:22px;color:var(--label)}
+input,select,button{font:inherit;color:var(--label)}
+input[type=number],input[type=password],input[type=text],select{
+  width:100%;padding:0;border:0;background:transparent;outline:none;
+  font-size:17px;line-height:22px;letter-spacing:-.41px;
+  color:var(--label);-webkit-appearance:none;appearance:none}
+.field-row input,.field-row select{width:auto;max-width:55%;text-align:right;color:var(--label-2)}
+select{background-image:none}
+.footer-note{padding:8px 16px 14px;font-size:13px;line-height:18px;color:var(--label-2)}
+#status{min-height:1.2em;margin:0;font-size:13px;line-height:18px;color:var(--label-2);
+  padding:4px 4px 0}
+
+/* Liquid Glass — controls / floating UI only */
+.glass{
+  position:relative;isolation:isolate;
+  background:var(--glass);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  box-shadow:var(--glass-shadow);
+}
+.glass::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 32%, transparent 70%);
+  opacity:.9;
+}
+@media (prefers-color-scheme:dark){
+  .glass::after{background:linear-gradient(180deg,rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 36%, transparent 72%)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .glass{background:var(--glass-thick);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .glass::after{display:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:var(--glass-thick)}
+}
+
+.action-dock{
+  position:fixed;left:var(--pad);right:var(--pad);bottom:calc(12px + var(--safe-b));
+  z-index:100;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;
+  border-radius:var(--r-xl);
+}
+.action-dock button{
+  position:relative;z-index:1;appearance:none;border:0;border-radius:var(--r-pill);
+  padding:14px 12px;font-size:17px;line-height:22px;font-weight:600;cursor:pointer;
+  transition:transform 120ms cubic-bezier(.22,1,.36,1);
+}
+.action-dock button:active{transform:scale(.97)}
+.primary{background:var(--tint);color:var(--on-tint);
+  box-shadow:0 0 0 .5px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.35)}
+.ghost{background:var(--fill);color:var(--tint)}
+
+.pill{display:inline-flex;align-items:center;font-size:12px;line-height:16px;font-weight:600;
+  padding:4px 9px;border-radius:var(--r-pill);background:var(--fill);color:var(--label-2)}
+.pill.ok{background:rgba(52,199,89,.18);color:var(--sys-green)}
+.pill.warn{background:rgba(255,204,0,.22);color:#A05A00}
+.pill.off{background:rgba(255,149,0,.20);color:var(--sys-orange)}
+@media (prefers-color-scheme:dark){
+  .pill.ok{background:rgba(48,209,88,.22);color:var(--sys-green)}
+  .pill.warn{background:rgba(255,214,10,.18);color:var(--sys-yellow)}
+  .pill.off{background:rgba(255,159,10,.22);color:var(--sys-orange)}
+}
+
+/* Map content card */
+#mapCard{display:none;margin:0 0 12px;border-radius:var(--r-lg);overflow:hidden;background:var(--surface);
+  box-shadow:0 1px 2px rgba(0,0,0,.04)}
 #mapCard.show{display:block}
 #mapWrap{position:relative}
-#map{height:min(52vh,420px);width:100%;border-radius:16px 16px 0 0;background:#0d1812}
-#searchHereBar{display:none;padding:10px 14px;border-top:1px solid var(--line);background:#101c15}
+#map{height:min(48vh,400px);width:100%;background:var(--surface-2)}
+#searchHereBar{display:none;padding:10px 12px;border-top:.5px solid var(--separator);background:var(--surface)}
 #searchHereBar.show{display:block}
 #searchHereBtn{
-  width:100%;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;
-  background:var(--acc);color:#062016;cursor:pointer}
+  width:100%;border:0;border-radius:var(--r-pill);padding:12px 14px;font-size:17px;font-weight:600;
+  background:var(--tint);color:var(--on-tint);cursor:pointer}
 #mapMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;
-  padding:10px 14px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}
-#mapMeta a{color:var(--acc)}
-.leaflet-container{font:inherit;background:#0d1812}
+  padding:10px 14px;border-top:.5px solid var(--separator);font-size:13px;color:var(--label-2);background:var(--surface)}
+#mapMeta a{color:var(--tint);text-decoration:none;font-weight:500}
+
+/* Inset grouped results */
+.list{display:flex;flex-direction:column;gap:0;background:var(--surface);border-radius:var(--r-lg);
+  overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin:0 0 12px}
+.list:empty{display:none}
+.station{display:block;text-decoration:none;color:inherit;padding:14px 16px;
+  border-top:.5px solid var(--separator);background:var(--surface);
+  transition:background 120ms ease}
+.station:first-child{border-top:0}
+.station:active{background:var(--fill)}
+.station h2{margin:0 0 6px;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.41px}
+.meta{color:var(--label-2);font-size:13px;line-height:18px;margin:0 0 6px}
+.price{font-size:15px;line-height:20px;margin:2px 0;color:var(--sys-green);font-weight:600}
+.petrol{font-size:13px;line-height:18px;margin:0 0 6px;color:var(--label-2)}
+.petrol strong{color:var(--label);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.advice{font-size:13px;line-height:18px;margin:6px 0 0;color:var(--label-2)}
+.card.msg{background:var(--surface);border-radius:var(--r-lg);padding:16px;margin:0 0 12px;
+  box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card.msg strong{font-size:17px;font-weight:600}
+.leaflet-container{font:inherit;background:var(--surface-2)}
 .pin{
   width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);
-  border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);
+  border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);
   display:flex;align-items:center;justify-content:center}
-.pin span{transform:rotate(45deg);font-size:11px;font-weight:700;color:#062016}
-.pin.hwy{background:var(--acc)}
-.pin.off{background:#ff8a3d}
-.pin.you{background:#4da3ff;border-radius:50%;transform:none}
-.pin.you span{transform:none;color:#041018;font-size:10px}
-.pill.off{color:#2a1400;background:#ff8a3d}
-.gm-style .gm-style-iw-c{border-radius:12px}
-details.map-key{margin-top:8px}
-details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
+.pin span{transform:rotate(45deg);font-size:11px;font-weight:700;color:#fff}
+.pin.hwy{background:var(--sys-green)}
+.pin.off{background:var(--sys-orange)}
+.pin.you{background:var(--sys-blue);border-radius:50%;transform:none}
+.pin.you span{transform:none;color:#fff;font-size:10px}
+.gm-style .gm-style-iw-c{border-radius:14px}
+details.map-key{margin-top:4px}
+details.map-key summary{cursor:pointer;color:var(--label-2);font-size:13px;padding:8px 4px}
+#logoutRow a{color:var(--tint);text-decoration:none;font-size:13px;font-weight:500}
+#mapsKeyPanel .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding:0 0 8px}
+#mapsKeyPanel .btns button{
+  appearance:none;border:0;border-radius:var(--r-pill);padding:12px;font-weight:600;
+  background:var(--fill);color:var(--tint);font-size:15px}
+#mapsKeyPanel .row{display:block;padding:0 0 8px}
 </style>
 </head>
 <body>
-  <h1>CNG Planner</h1>
-  <p class="sub">Green pins = fill without paying a toll exit · Orange = exit + re-enter</p>
-  <div class="card">
+  <h1 class="page-title">CNG Planner</h1>
+  <p class="page-sub">Green = no toll exit · Orange = exit + re-enter</p>
+
+  <div class="section-label">Range</div>
+  <div class="group">
     <div class="row">
-      <div>
-        <label for="cngKm">CNG remaining (km)</label>
+      <div class="field">
+        <label for="cngKm">CNG remaining</label>
         <input id="cngKm" type="number" inputmode="decimal" min="0" max="600" step="1" value="370" />
       </div>
-      <div>
-        <label for="petrolKm">Petrol remaining (km)</label>
+      <div class="field">
+        <label for="petrolKm">Petrol remaining</label>
         <input id="petrolKm" type="number" inputmode="decimal" min="0" max="200" step="1" value="140" />
       </div>
     </div>
-    <div class="row">
-      <div>
-        <label for="mode">Preference</label>
-        <select id="mode">
-          <option value="nearest">Nearest reachable</option>
-          <option value="highway">Prefer no toll exit (ADS)</option>
-        </select>
-      </div>
-      <div>
-        <label for="reserve">Safety reserve %</label>
-        <input id="reserve" type="number" inputmode="decimal" min="0" max="30" step="1" value="5" />
-      </div>
+    <div class="field-row">
+      <label for="mode">Preference</label>
+      <select id="mode">
+        <option value="nearest">Nearest reachable</option>
+        <option value="highway">Prefer no toll exit</option>
+      </select>
     </div>
-    <div class="btns">
-      <button class="primary" id="locBtn" type="button">Use my location</button>
-      <button class="ghost" id="manualBtn" type="button">Enter coords</button>
+    <div class="field-row">
+      <label for="reserve">Safety reserve</label>
+      <input id="reserve" type="number" inputmode="decimal" min="0" max="30" step="1" value="5" />
     </div>
     <details class="map-key" id="mapsKeyPanel">
-      <summary>Google Maps API key (local only)</summary>
-      <div class="row" style="margin-top:8px">
-        <div style="grid-column:1/-1">
-          <label for="gmapsKey">Maps JavaScript API key</label>
-          <input id="gmapsKey" type="password" autocomplete="off" placeholder="Only for opening index.html without the server" />
-        </div>
+      <summary>Google Maps API key</summary>
+      <div class="row" style="display:block;padding:0 16px 8px">
+        <input id="gmapsKey" type="password" autocomplete="off" placeholder="Local only" />
       </div>
-      <div class="btns">
-        <button class="ghost" id="saveKeyBtn" type="button">Save key</button>
-        <button class="ghost" id="clearKeyBtn" type="button">Clear key</button>
+      <div class="btns" style="padding:0 16px 12px">
+        <button class="ghost" id="saveKeyBtn" type="button">Save</button>
+        <button class="ghost" id="clearKeyBtn" type="button">Clear</button>
       </div>
-      <p class="meta" style="margin-top:8px">On the password-protected server the key comes from the backend env — this panel is hidden. Local file open can still paste a key here.</p>
+      <p class="footer-note">Hidden when the password server injects the key.</p>
     </details>
-    <p id="status"></p>
-    <p class="meta" id="logoutRow" style="display:none;margin-top:8px"><a href="/logout" style="color:var(--acc)">Log out</a></p>
   </div>
+  <p id="status"></p>
+  <p class="meta" id="logoutRow" style="display:none;margin:0 4px 12px"><a href="/logout">Log Out</a></p>
 
-  <div id="mapCard" class="card">
+  <div id="mapCard">
     <div id="mapWrap">
       <div id="map" role="img" aria-label="Map of reachable CNG stations"></div>
     </div>
     <div id="searchHereBar">
-      <button type="button" id="searchHereBtn">Search here</button>
+      <button type="button" id="searchHereBtn">Search Here</button>
     </div>
     <div id="mapMeta">
       <span id="mapEngine">Map</span>
-      <a id="openAllMaps" href="#" target="_blank" rel="noopener">Open in Google Maps</a>
+      <a id="openAllMaps" href="#" target="_blank" rel="noopener">Open in Maps</a>
     </div>
   </div>
 
+  <div class="section-label" id="resultsLabel" style="display:none">Stations</div>
   <div id="results" class="list"></div>
+
+  <div class="action-dock glass">
+    <button class="primary" id="locBtn" type="button">Use Location</button>
+    <button class="ghost" id="manualBtn" type="button">Enter Coords</button>
+  </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZsMN4qlbv32uBAVcUyW6ZgRuMQ=" crossorigin=""></script>
 <script>
@@ -229,17 +346,22 @@ function pinKind(r) {
   return noTollExit(r.s) ? "hwy" : "off";
 }
 function pinColor(r) {
-  return noTollExit(r.s) ? "#3dd68c" : "#ff8a3d";
+  return noTollExit(r.s) ? "#34C759" : "#FF9500";
 }
 function tollLabel(s) {
   return s.tollLabel || (noTollExit(s) ? "No toll exit" : "Exit + re-enter toll");
 }
 function render(list) {
   const box = document.getElementById("results");
+  const label = document.getElementById("resultsLabel");
   if (!list.length) {
-    box.innerHTML = '<div class="card"><strong>No reachable CNG in range.</strong><p class="meta">Add petrol km, lower reserve, or move closer to the corridor.</p></div>';
+    if (label) label.style.display = "none";
+    box.className = "";
+    box.innerHTML = '<div class="card msg"><strong>No reachable CNG in range.</strong><p class="meta">Add petrol km, lower reserve, or move closer to the corridor.</p></div>';
     return;
   }
+  if (label) label.style.display = "block";
+  box.className = "list";
   box.innerHTML = list.map(function (r, i) {
     const s = r.s;
     const title = esc(s.name) + (s.street ? " · " + esc(s.street) : "");
@@ -437,12 +559,16 @@ function renderGoogle(pos, list) {
       fullscreenControl: true,
       zoom: 10,
       center: { lat: pos.lat, lng: pos.lon },
-      styles: [
-        { elementType: "geometry", stylers: [{ color: "#1a2420" }] },
-        { elementType: "labels.text.stroke", stylers: [{ color: "#1a2420" }] },
-        { elementType: "labels.text.fill", stylers: [{ color: "#8aa894" }] },
-        { featureType: "road", elementType: "geometry", stylers: [{ color: "#2a3a30" }] },
-        { featureType: "water", elementType: "geometry", stylers: [{ color: "#0c1410" }] }
+      styles: window.matchMedia("(prefers-color-scheme: dark)").matches ? [
+        { elementType: "geometry", stylers: [{ color: "#1c1c1e" }] },
+        { elementType: "labels.text.fill", stylers: [{ color: "#aeaeb2" }] },
+        { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c2c2e" }] },
+        { featureType: "water", elementType: "geometry", stylers: [{ color: "#000000" }] }
+      ] : [
+        { elementType: "geometry", stylers: [{ color: "#f2f2f7" }] },
+        { elementType: "labels.text.fill", stylers: [{ color: "#3c3c43" }] },
+        { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+        { featureType: "water", elementType: "geometry", stylers: [{ color: "#a2d2ff" }] }
       ]
     });
   }
