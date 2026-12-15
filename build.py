@@ -18,7 +18,7 @@ html = r'''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#0b3d2e" />
-<title>Leon TGI · CNG Planner</title>
+<title>CNG Planner</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
 :root{
@@ -91,7 +91,7 @@ details.map-key summary{cursor:pointer;color:var(--muted);font-size:.8rem}
 </style>
 </head>
 <body>
-  <h1>Leon TGI · CNG Planner</h1>
+  <h1>CNG Planner</h1>
   <p class="sub">Green pins = fill without paying a toll exit · Orange = exit + re-enter</p>
   <div class="card">
     <div class="row">

@@ -1,4 +1,4 @@
-# Leon TGI · CNG Planner
+# CNG Planner
 
 Password-protected CNG trip planner (DE → AT → IT → GR) with map pins for reachable stations.
 

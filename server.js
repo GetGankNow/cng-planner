@@ -89,7 +89,7 @@ button{width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-wei
 </head>
 <body>
   <form class="card" method="post" action="/login" autocomplete="current-password">
-    <h1>Leon TGI · CNG Planner</h1>
+    <h1>CNG Planner</h1>
     <p>Password required to open the planner.</p>
     ${err}
     <label for="password">Password</label>
