@@ -74,25 +74,22 @@ function loginPage(errorMsg) {
 <title>CNG Planner</title>
 <style>
 :root{--ground:#F2F2F7;--surface:#fff;--label:#000;--label-2:rgba(60,60,67,.6);--fill:rgba(120,120,128,.12);
-  --tint:#007AFF;--bad:#FF3B30;--hairline:rgba(0,0,0,.08);
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;
+  --tint:#007AFF;--bad:#FF3B30;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display",system-ui,sans-serif;
   color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--ground:#000;--surface:#1C1C1E;--label:#F5F5F7;--label-2:rgba(235,235,245,.6);
-  --fill:rgba(120,120,128,.24);--tint:#0A84FF;--hairline:rgba(255,255,255,.12)}}
+  --fill:rgba(120,120,128,.24);--tint:#0A84FF}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;
   background:var(--ground);color:var(--label);font:17px/1.29 var(--font);-webkit-font-smoothing:antialiased;letter-spacing:-.022em}
-.card{width:min(100%,380px);border-radius:28px;padding:24px 20px;background:var(--surface);
-  box-shadow:0 0 0 .5px var(--hairline),0 18px 48px -20px rgba(0,0,0,.22)}
+.card{width:min(100%,380px);border-radius:26px;padding:24px 20px;background:var(--surface)}
 h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.37px;margin:0 0 6px}
 p{color:var(--label-2);font-size:15px;line-height:20px;margin:0 0 20px}
 label{display:block;font-size:13px;color:var(--label-2);margin:0 0 6px}
 input{width:100%;padding:14px 16px;border-radius:14px;border:0;background:var(--fill);
   color:var(--label);font:inherit;margin:0 0 16px;outline:none}
 button{width:100%;border:0;border-radius:999px;height:50px;font:inherit;font-weight:600;
-  background:var(--tint);color:#fff;cursor:pointer;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);transition:transform .18s cubic-bezier(.2,.9,.3,1)}
-button:active{transform:scale(.96)}
+  background:var(--tint);color:#fff;cursor:pointer}
+button:active{transform:scale(.97)}
 .err{color:var(--bad);margin:0 0 12px;font-size:15px}
 </style>
 </head>
