@@ -249,8 +249,20 @@ input[type=number],input[type=password],input[type=text],select{
   border-top:.5px solid var(--separator);background:var(--surface);
 }
 .station:first-child{border-top:0}
-.station:active{background:var(--fill)}
+.station:active,.station.selected{background:var(--fill)}
 .station h2{margin:0 0 4px;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.41px}
+.station-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.station-actions button,.station-actions a{
+  appearance:none;border:0;border-radius:999px;padding:8px 14px;font:600 14px/1.2 var(--font);
+  text-decoration:none;cursor:pointer;
+}
+.station-actions .pick{background:var(--tint);color:#fff}
+.station-actions .maps{background:var(--fill);color:var(--tint)}
+#nextHop{display:none;margin-top:var(--section-gap)}
+#nextHop.show{display:block}
+#nextHop .hop-line{margin:8px 0 0;font-size:15px;line-height:20px}
+.pill.closed{background:rgba(255,59,48,.14);color:var(--sys-red)}
+.pill.unknown{background:var(--fill);color:var(--label-2)}
 .meta{color:var(--label-2);font-size:13px;line-height:18px;margin:0 0 6px}
 .price{font-size:15px;line-height:20px;margin:2px 0;color:var(--sys-green);font-weight:600}
 .petrol{font-size:13px;line-height:18px;margin:0 0 6px;color:var(--label-2)}
@@ -333,6 +345,17 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
       <label for="reserve">Safety reserve %</label>
       <input id="reserve" type="number" inputmode="decimal" min="0" max="30" step="1" value="5" />
     </div>
+    <div class="field-row">
+      <label for="avgSpeed">Avg speed (km/h)</label>
+      <input id="avgSpeed" type="number" inputmode="decimal" min="40" max="130" step="5" value="85" />
+    </div>
+    <div class="field-row">
+      <label for="openOnly">Open now only</label>
+      <select id="openOnly">
+        <option value="0">Show all</option>
+        <option value="1">Hide closed</option>
+      </select>
+    </div>
     <details class="map-key" id="mapsKeyPanel">
       <summary>Google Maps API key</summary>
       <div class="row" style="display:block;padding:0 16px 8px">
@@ -363,6 +386,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
 
   <div class="section-label" id="resultsLabel" style="display:none">Stations</div>
   <div id="results" class="list"></div>
+  <div id="nextHop" class="card msg" style="display:none"></div>
 
   <div class="scroll-edge" aria-hidden="true"></div>
   <div class="toolbar" id="actionDock" role="toolbar" aria-label="Location">
@@ -455,21 +479,352 @@ function pinColor(r) {
 function tollLabel(s) {
   return s.tollLabel || (noTollExit(s) ? "No toll exit" : "Exit + re-enter toll");
 }
+
+/* ---------- Opening hours (prefer CAT / CNG line; Google Places on demand) ---------- */
+var TZ_BY_CC = { DE: "Europe/Berlin", AT: "Europe/Vienna", IT: "Europe/Rome", GR: "Europe/Athens" };
+var DAY_ALIAS = {
+  mo: 1, mon: 1, di: 2, tue: 2, mi: 3, wed: 3, do: 4, thu: 4,
+  fr: 5, fri: 5, sa: 6, sat: 6, su: 0, sun: 0, so: 0
+};
+var gHoursCache = {};
+var selectedStationKey = null;
+var REFILL_MIN = 12;
+
+function cngHoursRaw(s) {
+  var raw = String((s && s.hours) || "").replace(/\\n/g, "\n");
+  if (!raw.trim()) return "";
+  var lines = raw.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+  var cat = "", shop = "", other = [];
+  lines.forEach(function (line) {
+    if (/^CAT\s*:/i.test(line)) cat = line.replace(/^CAT\s*:\s*/i, "");
+    else if (/^Shop\s*:/i.test(line)) shop = line.replace(/^Shop\s*:\s*/i, "");
+    else other.push(line);
+  });
+  // CNG dispenser hours beat shop hours when both exist
+  return cat || other.join(", ") || shop;
+}
+
+function parseClock(tok) {
+  tok = String(tok || "").trim().toLowerCase().replace(",", ".");
+  if (!tok) return null;
+  var m = tok.match(/^(\d{1,2})(?::(\d{2}))?$/);
+  if (!m) return null;
+  var h = +m[1], mi = m[2] ? +m[2] : 0;
+  // Fix common data typo "60 - 22" → 6:00
+  if (h > 24 && h < 100 && h % 10 === 0) h = h / 10;
+  if (h === 24 && mi === 0) return 24 * 60;
+  if (h > 24 || mi > 59) return null;
+  return h * 60 + mi;
+}
+
+function expandDays(a, b) {
+  var out = [], i = a;
+  for (var n = 0; n < 7; n++) {
+    out.push(i);
+    if (i === b) break;
+    i = (i + 1) % 7;
+  }
+  return out;
+}
+
+function parseDayToken(tok) {
+  tok = String(tok || "").toLowerCase().replace(/\./g, "").trim();
+  if (tok === "holiday" || tok === "holidays" || tok === "feiertag") return "holiday";
+  return Object.prototype.hasOwnProperty.call(DAY_ALIAS, tok) ? DAY_ALIAS[tok] : null;
+}
+
+/** @returns {{kind:'unknown'}|{kind:'always'}|{kind:'weekly',days:Array<Array<{a:number,b:number}>>,holidayAsSunday:boolean}} */
+function parseHoursSchedule(raw) {
+  raw = String(raw || "").trim();
+  if (!raw) return { kind: "unknown" };
+  var low = raw.toLowerCase();
+  if (/\b0\s*[-–—]\s*24\b/.test(low) || /\b24\s*\/\s*7\b/.test(low) || /\b0\s*-\s*24\b/.test(low)) {
+    if (!/mo\.|di\.|fr\.|sa\.|su\.|mon|tue|closed/.test(low)) return { kind: "always" };
+  }
+  var days = [[], [], [], [], [], [], []];
+  var holidayAsSunday = /holiday|feiertag/.test(low);
+  var chunks = raw.split(/,(?![^()]*\))/).map(function (c) { return c.trim(); }).filter(Boolean);
+  var any = false;
+  chunks.forEach(function (chunk) {
+    var closed = /closed|geschlossen|chiuso/.test(chunk.toLowerCase());
+    var timeM = chunk.match(/(\d{1,2}(?::\d{2})?)\s*[-–—]\s*(\d{1,2}(?::\d{2})?)/);
+    var start = timeM ? parseClock(timeM[1]) : null;
+    var end = timeM ? parseClock(timeM[2]) : null;
+    var dayPart = timeM ? chunk.slice(0, timeM.index) : chunk;
+    dayPart = dayPart.replace(/\(WT\)|\(DST\)/gi, " ");
+    var dayToks = dayPart.split(/[\/,&]|\\band\\b/i).map(function (t) { return t.trim(); }).filter(Boolean);
+    var selected = [];
+    if (!dayToks.length && start != null) {
+      selected = [0, 1, 2, 3, 4, 5, 6];
+    }
+    dayToks.forEach(function (tok) {
+      var range = tok.match(/^([a-z.]{2,9})\s*[-–—]\s*([a-z.]{2,9})$/i);
+      if (range) {
+        var a = parseDayToken(range[1]), b = parseDayToken(range[2]);
+        if (typeof a === "number" && typeof b === "number") selected = selected.concat(expandDays(a, b));
+        return;
+      }
+      var d = parseDayToken(tok);
+      if (d === "holiday") holidayAsSunday = true;
+      else if (typeof d === "number") selected.push(d);
+    });
+    if (!selected.length && start != null) selected = [0, 1, 2, 3, 4, 5, 6];
+    selected.forEach(function (d) {
+      if (closed) { days[d] = []; any = true; return; }
+      if (start == null || end == null) return;
+      if (start === 0 && end === 24 * 60) { days[d] = [{ a: 0, b: 24 * 60 }]; any = true; return; }
+      days[d].push({ a: start, b: end });
+      any = true;
+    });
+  });
+  if (!any) return { kind: "unknown" };
+  return { kind: "weekly", days: days, holidayAsSunday: holidayAsSunday };
+}
+
+function localClock(date, country) {
+  var tz = TZ_BY_CC[country] || "Europe/Berlin";
+  var parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+  }).formatToParts(date);
+  var map = {};
+  parts.forEach(function (p) { if (p.type !== "literal") map[p.type] = p.value; });
+  var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[map.weekday];
+  var hour = map.hour === "24" ? 0 : +map.hour;
+  return { day: wd, minutes: hour * 60 + (+map.minute || 0), tz: tz };
+}
+
+function scheduleOpenAt(sched, date, country) {
+  if (!sched || sched.kind === "unknown") return { open: null, label: "Hours unknown" };
+  if (sched.kind === "always") return { open: true, label: "Open 24/7" };
+  var clock = localClock(date, country);
+  var periods = sched.days[clock.day] || [];
+  for (var i = 0; i < periods.length; i++) {
+    var p = periods[i];
+    if (p.b > p.a) {
+      if (clock.minutes >= p.a && clock.minutes < p.b) return { open: true, label: "Open now" };
+    } else {
+      // overnight window e.g. 22–6
+      if (clock.minutes >= p.a || clock.minutes < p.b) return { open: true, label: "Open now" };
+    }
+  }
+  return { open: false, label: "Closed now" };
+}
+
+function stationOpenAt(s, date) {
+  var key = s.lat.toFixed(5) + "," + s.lon.toFixed(5);
+  var g = gHoursCache[key];
+  if (g && typeof g.openNow === "boolean" && Math.abs(Date.now() - (g.at || 0)) < 30 * 60 * 1000) {
+    // Live Google snapshot only trusted near "now"
+    if (Math.abs(date.getTime() - Date.now()) < 20 * 60 * 1000) {
+      return { open: g.openNow, label: g.openNow ? "Open (Google)" : "Closed (Google)", source: "google", text: g.text || "" };
+    }
+  }
+  var raw = cngHoursRaw(s);
+  var sched = parseHoursSchedule(raw);
+  var st = scheduleOpenAt(sched, date, s.country);
+  st.source = "dataset";
+  st.text = raw;
+  return st;
+}
+
+function fmtEta(date) {
+  try {
+    return new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(date);
+  } catch (e) {
+    return date.toISOString().slice(11, 16) + "Z";
+  }
+}
+
+function driveMinutes(km, speed) {
+  speed = Math.max(30, +speed || 85);
+  return (km / speed) * 60;
+}
+
+function stationKey(s) {
+  return s.lat.toFixed(5) + "," + s.lon.toFixed(5);
+}
+
+function enrichHoursFromGoogle(station, cb) {
+  if (!(window.google && google.maps && google.maps.places)) { cb(null, true); return; }
+  var key = stationKey(station);
+  if (gHoursCache[key] && Date.now() - gHoursCache[key].at < 6 * 3600 * 1000) {
+    cb(gHoursCache[key], true);
+    return;
+  }
+  var svc = new google.maps.places.PlacesService(document.createElement("div"));
+  svc.nearbySearch({
+    location: { lat: station.lat, lng: station.lon },
+    rankBy: google.maps.places.RankBy.DISTANCE,
+    keyword: "CNG Metano Erdgas Autogas gas station"
+  }, function (results, status) {
+    if (status !== google.maps.places.PlacesServiceStatus.OK || !results || !results.length) {
+      cb(null, false);
+      return;
+    }
+    var best = results[0];
+    var bestD = havKm(station, { lat: best.geometry.location.lat(), lon: best.geometry.location.lng() });
+    for (var i = 1; i < Math.min(results.length, 5); i++) {
+      var r = results[i];
+      var d = havKm(station, { lat: r.geometry.location.lat(), lon: r.geometry.location.lng() });
+      if (d < bestD) { best = r; bestD = d; }
+    }
+    if (bestD > 0.25) { cb(null, false); return; } // >250m — likely wrong place
+    svc.getDetails({
+      placeId: best.place_id,
+      fields: ["place_id", "name", "opening_hours", "current_opening_hours", "utc_offset_minutes"]
+    }, function (place, st2) {
+      if (st2 !== google.maps.places.PlacesServiceStatus.OK || !place) { cb(null, false); return; }
+      var oh = place.current_opening_hours || place.opening_hours;
+      if (!oh) { cb(null, false); return; }
+      var openNow = typeof oh.isOpen === "function" ? !!oh.isOpen() : !!oh.open_now;
+      var info = {
+        openNow: openNow,
+        text: (oh.weekday_text || []).join(" · "),
+        placeId: place.place_id,
+        name: place.name,
+        at: Date.now(),
+        distM: Math.round(bestD * 1000)
+      };
+      gHoursCache[key] = info;
+      try { sessionStorage.setItem("cngHours." + key, JSON.stringify(info)); } catch (e) {}
+      cb(info, false);
+    });
+  });
+}
+
+function loadHoursCache() {
+  try {
+    for (var i = 0; i < sessionStorage.length; i++) {
+      var k = sessionStorage.key(i);
+      if (k && k.indexOf("cngHours.") === 0) {
+        gHoursCache[k.slice(9)] = JSON.parse(sessionStorage.getItem(k));
+      }
+    }
+  } catch (e) {}
+}
+loadHoursCache();
+
+function openPill(st) {
+  if (st.open === true) return '<span class="pill ok">' + esc(st.label) + "</span>";
+  if (st.open === false) return '<span class="pill closed">' + esc(st.label) + "</span>";
+  return '<span class="pill unknown">' + esc(st.label) + "</span>";
+}
+
+function showNextHop(html) {
+  var el = document.getElementById("nextHop");
+  if (!el) return;
+  if (!html) { el.classList.remove("show"); el.style.display = "none"; el.innerHTML = ""; return; }
+  el.innerHTML = html;
+  el.style.display = "block";
+  el.classList.add("show");
+}
+
+function selectStation(idx) {
+  if (!lastList || !lastList[idx]) return;
+  var r = lastList[idx];
+  selectedStationKey = stationKey(r.s);
+  render(lastList);
+  var speed = +document.getElementById("avgSpeed").value || 85;
+  var reserve = +document.getElementById("reserve").value || 0;
+  var petrolLeft = +document.getElementById("petrolKm").value || 0;
+  var prefer = document.getElementById("mode").value === "highway";
+  var fullCng = (META.defaults && META.defaults.cngKmFull) || 370;
+  var now = new Date();
+  var etaHere = new Date(now.getTime() + driveMinutes(r.d, speed) * 60000);
+  var openHere = stationOpenAt(r.s, etaHere);
+  // Petrol left after reaching this stop
+  if (r.fuel === "petrol-bridge") petrolLeft = Math.max(0, petrolLeft - r.petrolNeeded);
+  var afterRefillAt = new Date(etaHere.getTime() + REFILL_MIN * 60000);
+  var nextList = rankStations(
+    { lat: r.s.lat, lon: r.s.lon },
+    fullCng,
+    petrolLeft,
+    reserve,
+    prefer
+  ).filter(function (n) { return stationKey(n.s) !== selectedStationKey && n.d > 1; });
+
+  var hopHtml = "<strong>After refill at " + esc(r.s.name) + (r.s.street ? " · " + esc(r.s.street) : "") + "</strong>";
+  hopHtml += '<p class="meta">Arrive ~' + esc(fmtEta(etaHere)) + " · " + esc(openHere.label);
+  if (openHere.text) hopHtml += " · " + esc(openHere.text.slice(0, 120));
+  hopHtml += "<br>Leave full CNG (~" + fullCng + " km) after ~" + REFILL_MIN + " min refill · petrol left ~" + Math.round(petrolLeft) + " km</p>";
+
+  if (!nextList.length) {
+    hopHtml += '<p class="hop-line">No further CNG within a full tank from here.</p>';
+    showNextHop(hopHtml);
+  } else {
+    var n = nextList[0];
+    var etaNext = new Date(afterRefillAt.getTime() + driveMinutes(n.d, speed) * 60000);
+    var openNext = stationOpenAt(n.s, etaNext);
+    var rangeLeft = usable(fullCng, reserve) - n.d;
+    hopHtml += '<p class="hop-line"><strong>Next:</strong> ' + esc(n.s.name) + (n.s.street ? " · " + esc(n.s.street) : "");
+    hopHtml += " · " + n.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaNext));
+    hopHtml += " · " + esc(openNext.label);
+    hopHtml += "<br>CNG left on arrival ~" + Math.max(0, rangeLeft).toFixed(0) + " km (after " + reserve + "% reserve)";
+    if (openNext.open === false) hopHtml += '<br><span style="color:var(--sys-red)">Likely closed at arrival — pick another stop or arrive earlier.</span>';
+    hopHtml += "</p>";
+    // Suggest first open alternative if top is closed
+    if (openNext.open === false) {
+      for (var i = 1; i < nextList.length; i++) {
+        var alt = nextList[i];
+        var etaAlt = new Date(afterRefillAt.getTime() + driveMinutes(alt.d, speed) * 60000);
+        var openAlt = stationOpenAt(alt.s, etaAlt);
+        if (openAlt.open === true) {
+          hopHtml += '<p class="hop-line"><strong>Open alternative:</strong> ' + esc(alt.s.name) +
+            " · " + alt.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaAlt)) + "</p>";
+          break;
+        }
+      }
+    }
+    hopHtml += '<div class="station-actions"><a class="maps" href="' + mapsUrl(n.s) + '" target="_blank" rel="noopener">Open next in Maps</a></div>';
+    showNextHop(hopHtml);
+  }
+
+  // Live Google hours for this stop (and next) when Places is available — refresh once when new
+  enrichHoursFromGoogle(r.s, function (info, fromCache) {
+    if (!info || fromCache || selectedStationKey !== stationKey(r.s)) return;
+    selectStation(idx);
+  });
+  if (nextList[0]) {
+    enrichHoursFromGoogle(nextList[0].s, function (info, fromCache) {
+      if (!info || fromCache || selectedStationKey !== stationKey(r.s)) return;
+      selectStation(idx);
+    });
+  }
+}
+
 function render(list) {
   const box = document.getElementById("results");
   const label = document.getElementById("resultsLabel");
-  if (!list.length) {
+  var openOnly = document.getElementById("openOnly") && document.getElementById("openOnly").value === "1";
+  var now = new Date();
+  var filtered = list || [];
+  if (openOnly) {
+    filtered = filtered.filter(function (r) {
+      var st = stationOpenAt(r.s, now);
+      return st.open !== false; // keep open + unknown
+    });
+  }
+  if (!list || !list.length) {
     if (label) { label.style.display = "none"; label.classList.remove("show"); }
     box.className = "";
     box.innerHTML = '<div class="card msg"><strong>No reachable CNG in range.</strong><p class="meta">Add petrol km, lower reserve, or move closer to the corridor.</p></div>';
+    showNextHop("");
+    return;
+  }
+  if (!filtered.length) {
+    if (label) { label.style.display = "block"; label.classList.add("show"); }
+    box.className = "";
+    box.innerHTML = '<div class="card msg"><strong>No open stations in range right now.</strong><p class="meta">Switch “Open now only” off, or search later / nearby.</p></div>';
     return;
   }
   if (label) { label.style.display = "block"; label.classList.add("show"); }
   box.className = "list";
-  box.innerHTML = list.map(function (r, i) {
+  box.innerHTML = filtered.map(function (r, i) {
     const s = r.s;
     const title = esc(s.name) + (s.street ? " · " + esc(s.street) : "");
+    const openSt = stationOpenAt(s, now);
     const pills = [];
+    pills.push(openPill(openSt));
     if (noTollExit(s)) pills.push('<span class="pill ok">' + esc(tollLabel(s)) + "</span>");
     else pills.push('<span class="pill off">' + esc(tollLabel(s)) + "</span>");
     if (s.miseHighway) pills.push('<span class="pill">' + esc(s.miseHighway) + "</span>");
@@ -481,14 +836,15 @@ function render(list) {
     if (s.tollNote) {
       advice = (i === 0 ? "Recommended: " : "") + s.tollNote;
     } else if (r.fuel === "cng") {
-      advice = (i === 0 ? "Recommended: " : "") + "Reachable on CNG only. Tap to open Google Maps.";
+      advice = (i === 0 ? "Recommended: " : "") + "Reachable on CNG only. Select for next-stop plan.";
     } else {
-      advice = "Drive ~" + Math.ceil(r.petrolNeeded) + " km on petrol after CNG empty, then refill CNG. Tap for Maps.";
+      advice = "Drive ~" + Math.ceil(r.petrolNeeded) + " km on petrol after CNG empty, then refill CNG.";
     }
     const hintBits = [];
     if (s.miseName) hintBits.push("ADS " + esc(s.miseName));
     if (s.highwayHint) hintBits.push(esc(s.highwayHint));
-    if (s.hours) hintBits.push(esc(s.hours));
+    var hoursTxt = cngHoursRaw(s) || openSt.text;
+    if (hoursTxt) hintBits.push(esc(hoursTxt));
     if (s.payment) hintBits.push(esc(s.payment));
     const hint = hintBits.length ? '<div class="meta">' + hintBits.join(" · ") + "</div>" : "";
     var priceHtml = '<div class="price">CNG ' + (s.price ? esc(s.price) : "—") + "</div>";
@@ -496,13 +852,26 @@ function render(list) {
       priceHtml += '<div class="petrol">Petrol <strong>' + esc(s.petrolPrice) + "</strong></div>";
       pills.push('<span class="pill ok">Has petrol</span>');
     }
-    return '<a class="station" href="' + mapsUrl(s) + '" target="_blank" rel="noopener">' +
+    var origIdx = lastList.indexOf(r);
+    if (origIdx < 0) origIdx = i;
+    var sel = selectedStationKey && selectedStationKey === stationKey(s);
+    return '<div class="station' + (sel ? " selected" : "") + '" data-idx="' + origIdx + '">' +
       "<h2>" + (i + 1) + ". " + title + "</h2>" +
       '<div class="tags">' + pills.join("") + "</div>" +
       priceHtml +
       hint +
-      '<div class="advice">' + esc(advice) + "</div></a>";
+      '<div class="advice">' + esc(advice) + "</div>" +
+      '<div class="station-actions">' +
+        '<button type="button" class="pick" data-pick="' + origIdx + '">Select · next after refill</button>' +
+        '<a class="maps" href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Maps</a>' +
+      "</div></div>";
   }).join("");
+  box.querySelectorAll("[data-pick]").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      selectStation(+btn.getAttribute("data-pick"));
+    });
+  });
 }
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
@@ -747,7 +1116,7 @@ function loadGoogleMaps(key, cb) {
   if (googleMapsLoading) return;
   googleMapsLoading = true;
   var s = document.createElement("script");
-  s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key);
+  s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&libraries=places";
   s.async = true;
   s.onload = function () { googleMapsLoading = false; cb(null); };
   s.onerror = function () { googleMapsLoading = false; cb(new Error("Google Maps failed to load")); };
@@ -789,7 +1158,11 @@ function run(pos) {
   const reserve = +document.getElementById("reserve").value;
   const prefer = document.getElementById("mode").value === "highway";
   const list = rankStations(pos, cng, petrol, reserve, prefer);
-  setStatus("From " + pos.lat.toFixed(4) + ", " + pos.lon.toFixed(4) + " · " + list.length + " options");
+  lastList = list;
+  selectedStationKey = null;
+  showNextHop("");
+  var openN = list.filter(function (r) { return stationOpenAt(r.s, new Date()).open === true; }).length;
+  setStatus("From " + pos.lat.toFixed(4) + ", " + pos.lon.toFixed(4) + " · " + list.length + " options · ~" + openN + " open now");
   render(list);
   renderMap(pos, list);
   lastPos = pos;
@@ -833,8 +1206,22 @@ document.getElementById("manualBtn").onclick = function () {
   if (!isFinite(a) || !isFinite(b)) { setStatus("Invalid coordinates"); return; }
   run({ lat: a, lon: b });
 };
-["cngKm", "petrolKm", "reserve", "mode"].forEach(function (id) {
-  document.getElementById(id).addEventListener("change", function () { if (lastPos) run(lastPos); });
+["cngKm", "petrolKm", "reserve", "mode", "avgSpeed", "openOnly"].forEach(function (id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener("change", function () {
+    if (!lastPos) return;
+    if (id === "openOnly" || id === "avgSpeed") {
+      render(lastList);
+      if (selectedStationKey) {
+        for (var i = 0; i < lastList.length; i++) {
+          if (stationKey(lastList[i].s) === selectedStationKey) { selectStation(i); break; }
+        }
+      }
+      return;
+    }
+    run(lastPos);
+  });
 });
 
 (function initKeyUi() {
