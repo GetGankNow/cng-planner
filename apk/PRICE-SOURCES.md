@@ -9,7 +9,11 @@ Consumer apps do not expose public APIs. This planner uses the **same official o
 | **Prezzi Benzina** | IT | Metano + Benzina | MIMIT Osservaprezzi daily CSV |
 | **Rifuel** / **TankyTank** / **Petroly** (IT) | IT | Metano + Benzina fallback | Same MIMIT data via [mappacarburanti.it](https://mappacarburanti.it) CSV |
 
-CNG sites still use Stanice / FuelGR / Fisikon where those vendors have no coverage.
+## Freshest-price pick
+
+For each corridor station we collect every plausible CNG quote (≥ **€1.25/kg**, ≤ €3.40/kg) from the feeds above plus Stanice / FuelGR / Fisikon, parse each `priceUpdated`, and keep the **newest**. Near-ties (≤36h) prefer the official vendor over Stanice.
+
+Stanice CNG on this corridor is mostly **>1 year stale** (e.g. Bamberg €1.099 from 2025-01-01). Quotes older than **120 days** from Stanice are dropped rather than shown as current.
 
 ## Rebuild
 

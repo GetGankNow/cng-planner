@@ -649,7 +649,7 @@ function parsePriceNum(str) {
   if (!m) return null;
   var n = +m[1];
   // Reject MIMIT-style sentinels / typos (e.g. 0.100, 4.999 €/kg)
-  if (!isFinite(n) || n < 0.85 || n > 3.40) return null;
+  if (!isFinite(n) || n < 1.25 || n > 3.40) return null;
   return n;
 }
 

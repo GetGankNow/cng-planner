@@ -17,8 +17,12 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 ROOT = Path(__file__).resolve().parent
 PRICES = ROOT / "apk" / "prices"
@@ -26,25 +30,32 @@ STATIONS = ROOT / "stations.json"
 
 FISIKON_OWNED_NAMES = ("ανθούσα", "άνω λιόσια", "ανω λιοσια")
 
-# Do not let Stanice overwrite fresher vendor / official overlays
-VENDOR_CNG_SOURCES = frozenset(
-    {
-        "Prezzi Benzina",
-        "Rifuel",
-        "TankyTank",
-        "Petroly",
-        "Spritpreisrechner",
-        "mimit.gov.it",  # legacy label
-        "fisikon.gr",
-        "fuelgr/deixto",
-    }
-)
-
-# MIMIT occasionally publishes sentinel / typo Metano prices (e.g. 0.100, 4.999).
-CNG_EUR_KG_MIN = 0.85
+# Floor raised after audit: Stanice still serves ~1.10 €/kg with 2024–2025 stamps.
+# Live AT/GR + recent DE corridor sit ≥ ~1.35; MIMIT sentinels are 0.100 / 4.999.
+CNG_EUR_KG_MIN = 1.25
 CNG_EUR_KG_MAX = 3.40
 PETROL_EUR_L_MIN = 1.20
 PETROL_EUR_L_MAX = 2.90
+
+# Stanice CNG timestamps on this corridor are almost all >1 year old — drop them.
+STANICE_MAX_AGE_DAYS = 120
+# Soft cap for any source (MIMIT is daily; drop abandoned plant updates).
+CNG_MAX_AGE_DAYS = 90
+
+# Higher rank wins only when timestamps are within TIE_HOURS.
+SOURCE_RANK = {
+    "Spritpreisrechner": 100,
+    "Prezzi Benzina": 90,
+    "Rifuel": 80,
+    "TankyTank": 75,
+    "Petroly": 70,
+    "fuelgr/deixto": 65,
+    "fisikon.gr": 60,
+    "mimit.gov.it": 90,
+    "stanice": 20,
+    "stanice-fallback": 10,
+}
+TIE_HOURS = 36
 
 
 def plausible_cng_eur_kg(price: float) -> bool:
@@ -61,11 +72,55 @@ def parse_cena_eur(cena: str) -> float | None:
         return None
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*€", str(cena).replace(",", "."))
     if not m:
+        m = re.search(r"(\d+(?:[.,]\d+)?)", str(cena).replace(",", "."))
+    if not m:
         return None
     try:
         return float(m.group(1))
     except ValueError:
         return None
+
+
+def parse_price_dt(raw: str | None) -> datetime | None:
+    """Parse MIMIT / Stanice / ISO / FuelGR timestamps → naive UTC-ish datetime."""
+    if not raw:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    for fmt in (
+        "%d/%m/%Y %H:%M:%S",
+        "%d/%m/%Y",
+        "%Y-%m-%dT%H:%M:%S.%fZ",
+        "%Y-%m-%dT%H:%M:%SZ",
+        "%Y-%m-%dT%H:%M:%S.%f",
+        "%Y-%m-%dT%H:%M:%S",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d",
+    ):
+        try:
+            return datetime.strptime(s[:26].replace("Z", ""), fmt.replace("Z", ""))
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).replace(tzinfo=None)
+    except ValueError:
+        return None
+
+
+def format_price_dt(dt: datetime | None, fallback: str | None = None) -> str:
+    if dt:
+        return dt.strftime("%Y-%m-%dT%H:%M:%S")
+    return fallback or date.today().isoformat()
+
+
+def clear_cng(s: dict, reason: str) -> None:
+    s["price"] = ""
+    s["priceSource"] = reason
+    s.pop("priceVendor", None)
+    s.pop("priceMatchM", None)
+    s.pop("priceUpdated", None)
+    s.pop("priceAgeDays", None)
 
 
 def scrape_fisikon_cng_price() -> str | None:
@@ -465,11 +520,10 @@ def match_gr_prices(stations: list[dict], gr: list[dict]) -> tuple[int, int]:
     return n_petrol, n_cng
 
 
-def refresh_stanice_cng(stations: list[dict]) -> int:
-    """Pull latest CNG cena + opening hours from stations_api.json by staniceId."""
+def load_stanice_by_id() -> dict:
     path = ROOT / "apk" / "stations_api.json"
     if not path.exists():
-        return 0
+        return {}
     raw = json.loads(path.read_text(encoding="utf-8"))
     by_id = {}
     for item in raw.get("stations") or []:
@@ -480,30 +534,18 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
             "hours": (item[6] or "").strip(),
             "payment": (item[12] or "").strip(),
             "ts": item[14] if len(item) > 14 else None,
+            "country": (item[13] or "").strip() if len(item) > 13 else "",
         }
-    n_price = 0
+    return by_id
+
+
+def refresh_stanice_meta(stations: list[dict], by_id: dict) -> int:
+    """Refresh hours/payment from Stanice; CNG is handled by freshest-pick."""
     n_hours = 0
     for s in stations:
-        sid = s.get("staniceId")
-        row = by_id.get(sid)
+        row = by_id.get(s.get("staniceId"))
         if not row:
             continue
-        cena = row["cena"]
-        cena_val = parse_cena_eur(cena)
-        if (
-            cena
-            and cena_val is not None
-            and plausible_cng_eur_kg(cena_val)
-            and not re.match(r"^0([.,]0+)?\s*€", cena)
-            and cena not in ("0 €/kg", "0")
-        ):
-            # Don't overwrite fresher vendor / official CNG — still refresh hours below
-            if s.get("priceSource") not in VENDOR_CNG_SOURCES:
-                s["price"] = f"{cena_val:.3f} €/kg"
-                s["priceSource"] = "stanice"
-                s["priceUpdated"] = row["ts"] or date.today().isoformat()
-                n_price += 1
-        # Never clobber hours already enriched from Google Places
         if row["hours"] and s.get("hoursSource") != "google":
             if s.get("hours") != row["hours"]:
                 n_hours += 1
@@ -512,8 +554,212 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
             s["hoursUpdated"] = date.today().isoformat()
         if row["payment"]:
             s["payment"] = row["payment"]
-    print(f"Stanice CNG prices refreshed: {n_price}; hours updated: {n_hours}")
-    return n_price
+    print(f"Stanice hours updated: {n_hours}")
+    return n_hours
+
+
+def cng_candidate(
+    price: float,
+    raw_dt: str | None,
+    source: str,
+    *,
+    vendor: str | None = None,
+    match_m: float | None = None,
+    max_age_days: int = CNG_MAX_AGE_DAYS,
+    now: datetime | None = None,
+) -> dict | None:
+    if not plausible_cng_eur_kg(price):
+        return None
+    now = now or utcnow()
+    dt = parse_price_dt(raw_dt)
+    if dt is None:
+        # Unknown age → only accept non-Stanice (official daily dumps)
+        if source.startswith("stanice"):
+            return None
+        dt = now
+    age = (now - dt).days
+    if age > max_age_days or age < -2:
+        return None
+    return {
+        "price": float(price),
+        "dt": dt,
+        "raw_dt": raw_dt or format_price_dt(dt),
+        "source": source,
+        "vendor": vendor or source,
+        "match_m": match_m,
+        "rank": SOURCE_RANK.get(source, 50),
+        "age_days": age,
+    }
+
+
+def pick_freshest_cng(cands: list[dict]) -> dict | None:
+    """Newest timestamp wins; near-ties break by source rank."""
+    ok = [c for c in cands if c]
+    if not ok:
+        return None
+    ok.sort(key=lambda c: (c["dt"], c["rank"]), reverse=True)
+    best = ok[0]
+    for c in ok[1:]:
+        hours = abs((best["dt"] - c["dt"]).total_seconds()) / 3600.0
+        if hours <= TIE_HOURS and c["rank"] > best["rank"]:
+            best = c
+    return best
+
+
+def apply_cng(s: dict, pick: dict | None, miss_reason: str = "unknown") -> None:
+    if not pick:
+        clear_cng(s, miss_reason)
+        return
+    s["price"] = f"{pick['price']:.3f} €/kg"
+    s["priceSource"] = pick["source"]
+    s["priceVendor"] = pick["vendor"]
+    s["priceUpdated"] = pick["raw_dt"]
+    s["priceAgeDays"] = pick["age_days"]
+    if pick.get("match_m") is not None:
+        s["priceMatchM"] = round(pick["match_m"], 1)
+    else:
+        s.pop("priceMatchM", None)
+
+
+def gather_cng_candidates(
+    stations: list[dict],
+    *,
+    stanice: dict,
+    mimit: dict[int, dict],
+    mappa: list[dict],
+    gr: list[dict],
+    fis_price: float | None,
+    at_gas: dict[int, dict],
+) -> list[list[dict]]:
+    """Build per-station CNG quotes from every feed; caller picks freshest."""
+    now = datetime.utcnow()
+    out: list[list[dict]] = [[] for _ in stations]
+
+    # Spatial indexes
+    mimit_buckets: dict = {}
+    for m in mimit.values():
+        if "cng" not in m:
+            continue
+        bucket_put(mimit_buckets, m["lat"], m["lon"], m)
+    mappa_buckets: dict = {}
+    for m in mappa:
+        if "cng" not in m:
+            continue
+        bucket_put(mappa_buckets, m["lat"], m["lon"], m)
+    gr_buckets: dict = {}
+    for g in gr:
+        if "cng" not in g:
+            continue
+        bucket_put(gr_buckets, g["lat"], g["lon"], g)
+
+    for i, s in enumerate(stations):
+        cands: list[dict] = []
+        lat, lon = float(s["lat"]), float(s["lon"])
+        country = s.get("country")
+
+        # Stanice (strict age — dump is largely stale)
+        row = stanice.get(s.get("staniceId"))
+        if row:
+            val = parse_cena_eur(row.get("cena") or "")
+            c = cng_candidate(
+                val or -1,
+                row.get("ts"),
+                "stanice",
+                vendor="Stanice",
+                max_age_days=STANICE_MAX_AGE_DAYS,
+                now=now,
+            )
+            if c:
+                cands.append(c)
+
+        # Prezzi Benzina (MIMIT) — IT
+        if country == "IT":
+            best = None
+            best_d = 500.0
+            for m in bucket_get(mimit_buckets, lat, lon):
+                d = hav_m((lat, lon), (m["lat"], m["lon"]))
+                if d < best_d:
+                    best_d = d
+                    best = m
+            if best and "cng" in best:
+                c = cng_candidate(
+                    best["cng"],
+                    best.get("dt"),
+                    "Prezzi Benzina",
+                    vendor="Prezzi Benzina / Petroly",
+                    match_m=best_d,
+                    now=now,
+                )
+                if c:
+                    cands.append(c)
+
+            best = None
+            best_d = 500.0
+            for m in bucket_get(mappa_buckets, lat, lon):
+                d = hav_m((lat, lon), (m["lat"], m["lon"]))
+                if d < best_d:
+                    best_d = d
+                    best = m
+            if best and "cng" in best:
+                c = cng_candidate(
+                    best["cng"],
+                    best.get("dt"),
+                    "Rifuel",
+                    vendor="Rifuel / TankyTank / Petroly",
+                    match_m=best_d,
+                    now=now,
+                )
+                if c:
+                    cands.append(c)
+
+        # FuelGR — GR
+        if country == "GR":
+            best = None
+            best_d = 150.0
+            for g in bucket_get(gr_buckets, lat, lon):
+                d = hav_m((lat, lon), (g["lat"], g["lon"]))
+                if d < best_d:
+                    best_d = d
+                    best = g
+            if best and "cng" in best:
+                c = cng_candidate(
+                    best["cng"],
+                    best.get("dt"),
+                    "fuelgr/deixto",
+                    vendor="FuelGR",
+                    match_m=best_d,
+                    now=now,
+                )
+                if c:
+                    cands.append(c)
+            name = (s.get("name") or "").lower()
+            if fis_price is not None and any(k in name for k in FISIKON_OWNED_NAMES):
+                c = cng_candidate(
+                    fis_price,
+                    date.today().isoformat(),
+                    "fisikon.gr",
+                    vendor="Fisikon",
+                    now=now,
+                )
+                if c:
+                    cands.append(c)
+
+        # Spritpreisrechner — AT (pre-fetched)
+        if country == "AT" and i in at_gas:
+            g = at_gas[i]
+            c = cng_candidate(
+                g["price"],
+                g.get("dt") or date.today().isoformat(),
+                "Spritpreisrechner",
+                vendor="Spritpreisrechner",
+                match_m=g.get("match_m"),
+                now=now,
+            )
+            if c:
+                cands.append(c)
+
+        out[i] = cands
+    return out
 
 
 def _ec_search(lat: float, lon: float, fuel: str) -> list:
@@ -556,13 +802,14 @@ def _ec_best(
     return best
 
 
-def match_spritpreisrechner(stations: list[dict]) -> tuple[int, int]:
-    """Spritpreisrechner (E-Control) — AT Super 95 + CNG at each corridor pin."""
-    n_petrol = n_cng = 0
-    at_sites = [s for s in stations if s.get("country") == "AT"]
-    for s in at_sites:
+def match_spritpreisrechner(stations: list[dict]) -> tuple[int, dict[int, dict]]:
+    """Spritpreisrechner (E-Control) — AT Super 95 live; CNG returned for freshest-pick."""
+    n_petrol = 0
+    at_gas: dict[int, dict] = {}
+    for i, s in enumerate(stations):
+        if s.get("country") != "AT":
+            continue
         lat, lon = float(s["lat"]), float(s["lon"])
-        # Petrol (SUP)
         try:
             data_sup = _ec_search(lat, lon, "SUP")
         except Exception as e:
@@ -578,7 +825,6 @@ def match_spritpreisrechner(stations: list[dict]) -> tuple[int, int]:
             s["petrolMatchM"] = round(best_sup[1], 1)
             n_petrol += 1
 
-        # CNG (GAS)
         try:
             data_gas = _ec_search(lat, lon, "GAS")
         except Exception as e:
@@ -586,109 +832,129 @@ def match_spritpreisrechner(stations: list[dict]) -> tuple[int, int]:
             data_gas = []
         time.sleep(0.2)
         best_gas = _ec_best(lat, lon, data_gas, "GAS", 250.0)
-        if best_gas and plausible_cng_eur_kg(best_gas[0]):
-            s["price"] = f"{best_gas[0]:.3f} €/kg"
-            s["priceSource"] = "Spritpreisrechner"
-            s["priceVendor"] = "Spritpreisrechner"
-            s["priceUpdated"] = date.today().isoformat()
-            s["priceMatchM"] = round(best_gas[1], 1)
-            n_cng += 1
+        if best_gas and best_gas[0] > 0:
+            at_gas[i] = {
+                "price": best_gas[0],
+                "match_m": best_gas[1],
+                "dt": date.today().isoformat(),
+            }
     print(
-        f"Spritpreisrechner matches: petrol {n_petrol}/{len(at_sites)}, "
-        f"CNG {n_cng}/{len(at_sites)}"
+        f"Spritpreisrechner: petrol {n_petrol}, "
+        f"CNG candidates {len(at_gas)}"
     )
-    return n_petrol, n_cng
-
-
-def update_fisikon_owned(stations: list[dict], price: str | None) -> int:
-    if not price:
-        price = "1.840 €/kg"
-    n = 0
-    for s in stations:
-        if s.get("country") != "GR":
-            continue
-        name = (s.get("name") or "").lower()
-        if any(k in name for k in FISIKON_OWNED_NAMES):
-            s["price"] = price
-            s["priceSource"] = "fisikon.gr"
-            s["priceUpdated"] = date.today().isoformat()
-            n += 1
-    return n
+    return n_petrol, at_gas
 
 
 def main() -> None:
     data = json.loads(STATIONS.read_text(encoding="utf-8"))
     stations = data["stations"]
+    now = utcnow()
 
-    # Baseline CNG from Stanice dump, then overlay vendor feeds
-    refresh_stanice_cng(stations)
-    # Prezzi Benzina / Petroly (IT via MIMIT)
-    it_u, it_miss, it_petrol = match_it(stations, load_mimit())
-    # Rifuel / TankyTank / Petroly gap fill (mappacarburanti)
-    mappa_cng, mappa_petrol = match_it_mappa(stations, load_mappacarburanti())
-    fis_price = scrape_fisikon_cng_price()
-    fis_n = update_fisikon_owned(stations, fis_price)
-    print("Fisikon owned CNG", fis_price, "stations", fis_n)
+    stanice = load_stanice_by_id()
+    refresh_stanice_meta(stations, stanice)
+
+    mimit = load_mimit()
+    mappa = load_mappacarburanti()
+    # Petrol overlays (CNG resolved separately by freshness)
+    it_u, it_miss, it_petrol = match_it(stations, mimit)
+    mappa_cng, mappa_petrol = match_it_mappa(stations, mappa)
+
+    fis_raw = scrape_fisikon_cng_price()
+    fis_price = parse_cena_eur(fis_raw) if fis_raw else None
+    print("Fisikon owned CNG", fis_raw)
 
     gr = load_gr_fuelgr()
-    gr_petrol, gr_cng = match_gr_prices(stations, gr)
-    # TankerKönig (DE petrol)
+    gr_petrol, _gr_cng_ignored = match_gr_prices(stations, gr)
     de_petrol = match_de_petrol(stations, load_tankerkoenig())
-    # Spritpreisrechner (AT petrol + CNG)
-    at_petrol, at_cng = match_spritpreisrechner(stations)
+    at_petrol, at_gas = match_spritpreisrechner(stations)
 
-    # Clear zero / sentinel / out-of-range CNG after overlays (keeps deals honest)
-    zeros = 0
-    cleared_bad = 0
-    for s in stations:
-        p = (s.get("price") or "").strip()
-        val = parse_cena_eur(p)
-        if re.match(r"^0([.,]0+)?\s*€", p) or p in ("0 €/kg", "0€/kg", "0"):
-            s["price"] = ""
-            zeros += 1
-            p = ""
-            val = None
-        elif val is not None and not plausible_cng_eur_kg(val):
-            # e.g. MIMIT 0.100 / 4.999 sentinels that slipped through older dumps
-            s["price"] = ""
-            s["priceSource"] = "cleared-implausible"
-            cleared_bad += 1
-            p = ""
-            val = None
-        if not p:
-            s["price"] = ""
-            if s.get("priceSource") in ("cleared-zero", "stanice-stale", "cleared-implausible", None, ""):
-                s["priceSource"] = "unknown"
-    print(f"cleared implausible CNG prices: {cleared_bad}")
+    # --- CNG: every feed → freshest plausible wins ---
+    all_cands = gather_cng_candidates(
+        stations,
+        stanice=stanice,
+        mimit=mimit,
+        mappa=mappa,
+        gr=gr,
+        fis_price=fis_price,
+        at_gas=at_gas,
+    )
+    src_counts: dict[str, int] = {}
+    multi = 0
+    cleared = 0
+    low_cleared = 0
+    for i, s in enumerate(stations):
+        cands = all_cands[i]
+        if len(cands) > 1:
+            multi += 1
+        pick = pick_freshest_cng(cands)
+        if pick:
+            apply_cng(s, pick)
+            src_counts[pick["source"]] = src_counts.get(pick["source"], 0) + 1
+        else:
+            # Distinguish "had only stale/low quotes" vs never priced
+            had_any = False
+            row = stanice.get(s.get("staniceId"))
+            if row:
+                val = parse_cena_eur(row.get("cena") or "")
+                if val is not None:
+                    had_any = True
+                    if val < CNG_EUR_KG_MIN:
+                        low_cleared += 1
+            apply_cng(s, None, "no-fresh-price" if had_any else "unknown")
+            cleared += 1
 
-    # Backfill gaps from Stanice when MIMIT/etc. was rejected as implausible
-    backfill = 0
-    path = ROOT / "apk" / "stations_api.json"
-    if path.exists():
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        by_id = {}
-        for item in raw.get("stations") or []:
-            if len(item) >= 12:
-                by_id[item[0]] = (item[11] or "").strip()
-        for s in stations:
-            if (s.get("price") or "").strip():
-                continue
-            cena = by_id.get(s.get("staniceId"))
-            val = parse_cena_eur(cena or "")
-            if val is None or not plausible_cng_eur_kg(val):
-                continue
-            s["price"] = f"{val:.3f} €/kg"
-            s["priceSource"] = "stanice-fallback"
-            s["priceUpdated"] = date.today().isoformat()
-            backfill += 1
-    print(f"stanice fallback fills: {backfill}")
+    print(f"CNG freshest-pick: multi-source stations {multi}")
+    print(f"CNG by source: {src_counts}")
+    print(
+        f"CNG cleared (no fresh plausible): {cleared} "
+        f"(of which below €{CNG_EUR_KG_MIN}/kg floor: {low_cleared})"
+    )
 
-    only_petrol = sum(1 for s in stations if s.get("hasPetrol") and not (s.get("price") or "").strip())
-    print("petrol-without-cng-price", only_petrol)
+    # Sample conflicts: show when a rejected Stanice was cheaper/stale
+    shown = 0
+    for i, s in enumerate(stations):
+        if shown >= 12:
+            break
+        row = stanice.get(s.get("staniceId"))
+        if not row:
+            continue
+        stale_v = parse_cena_eur(row.get("cena") or "")
+        if stale_v is None:
+            continue
+        pick = pick_freshest_cng(all_cands[i])
+        if pick and pick["source"] != "stanice" and abs(pick["price"] - stale_v) >= 0.05:
+            print(
+                f"  pick {s.get('country')} {s.get('name')!r}: "
+                f"{pick['price']:.3f} via {pick['source']} "
+                f"(age {pick['age_days']}d) vs Stanice {stale_v:.3f} "
+                f"@{row.get('ts')}"
+            )
+            shown += 1
+        elif not pick and stale_v < CNG_EUR_KG_MIN:
+            print(
+                f"  drop {s.get('country')} {s.get('name')!r}: "
+                f"Stanice {stale_v:.3f} @{row.get('ts')} (below floor / stale)"
+            )
+            shown += 1
+
+    only_petrol = sum(
+        1 for s in stations if s.get("hasPetrol") and not (s.get("price") or "").strip()
+    )
+    priced = sum(1 for s in stations if (s.get("price") or "").strip())
+    print("priced CNG", priced, "/", len(stations), "petrol-without-cng", only_petrol)
+    print(
+        "hasPetrol",
+        sum(1 for s in stations if s.get("hasPetrol")),
+        {
+            c: sum(1 for s in stations if s.get("hasPetrol") and s.get("country") == c)
+            for c in ("DE", "AT", "IT", "GR")
+        },
+    )
 
     data["note"] = (
-        "Prices via Petroly, TankerKönig, Spritpreisrechner, "
-        "Prezzi Benzina, TankyTank, Rifuel (official feeds)."
+        "CNG = freshest plausible quote across Petroly / TankerKönig / "
+        "Spritpreisrechner / Prezzi Benzina / TankyTank / Rifuel feeds "
+        f"(floor €{CNG_EUR_KG_MIN}/kg; Stanice max age {STANICE_MAX_AGE_DAYS}d)."
     )
     data["priceVendors"] = [
         "Petroly",
@@ -698,25 +964,19 @@ def main() -> None:
         "TankyTank",
         "Rifuel",
     ]
-    data["pricesRefreshed"] = date.today().isoformat()
+    data["pricesRefreshed"] = now.date().isoformat()
+    data["cngPriceRules"] = {
+        "minEurKg": CNG_EUR_KG_MIN,
+        "maxEurKg": CNG_EUR_KG_MAX,
+        "staniceMaxAgeDays": STANICE_MAX_AGE_DAYS,
+        "pick": "freshest-plausible",
+    }
     STATIONS.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
-        f"IT CNG {it_u}/{it_miss} miss (+mappa {mappa_cng}), "
-        f"IT petrol {it_petrol}+{mappa_petrol}, DE TankerKönig {de_petrol}, "
-        f"GR petrol {gr_petrol}, GR CNG(fuelgr) {gr_cng}, "
-        f"AT Spritpreisrechner petrol {at_petrol} CNG {at_cng}, zeros {zeros}"
+        f"IT petrol {it_petrol}+mappa{mappa_petrol} (legacy CNG match {it_u}/{it_miss} miss), "
+        f"DE TankerKönig {de_petrol}, GR petrol {gr_petrol}, "
+        f"AT Spritpreisrechner petrol {at_petrol}"
     )
-    print(
-        "hasPetrol",
-        sum(1 for s in stations if s.get("hasPetrol")),
-        {
-            c: sum(1 for s in stations if s.get("hasPetrol") and s.get("country") == c)
-            for c in ("DE", "AT", "IT", "GR")
-        },
-    )
-    for s in stations:
-        if "νθού" in (s.get("name") or "") or "Παιανία" in (s.get("name") or ""):
-            print(s.get("name"), s.get("price"), s.get("priceSource"), s.get("petrolPrice"))
 
 
 if __name__ == "__main__":
