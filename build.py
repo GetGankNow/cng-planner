@@ -600,6 +600,18 @@ function esc(t) {
 function noTollExit(s) {
   return s.tollAccess === "on_network" || s.tollAccess === "no_toll";
 }
+/**
+ * Score bump when “Prefer no toll exit” is on.
+ * Must be large vs tank-range scoring (~1e9 / abs(left)*1000) or exit+re-enter
+ * stations still win purely on mileage.
+ */
+function tollPreferScore(s, preferHighway) {
+  if (!preferHighway || !s) return 0;
+  if (s.tollAccess === "on_network") return 2500000;
+  if (s.tollAccess === "no_toll") return 1000000;
+  if (s.tollAccess === "exit_reenter") return -2500000;
+  return 0;
+}
 function pinKind(r) {
   return noTollExit(r.s) ? "hwy" : "off";
 }
@@ -1062,11 +1074,7 @@ function nextAfterRefillCandidates(from, tankKm, petrolKm, reservePct, preferHig
       // Prefer farther bridges that still keep petrol reserve
       score = 1e6 + d * 10 - Math.abs(petrolLeftArr - petrolReserveKm) * 5;
     }
-    if (preferHighway) {
-      if (s.tollAccess === "on_network") score += 40;
-      else if (s.tollAccess === "no_toll") score += 10;
-      else if (s.tollAccess === "exit_reenter") score -= 25;
-    }
+    score += tollPreferScore(s, preferHighway);
 
     var row = {
       s: s, d: d, fuel: fuel,
@@ -1504,11 +1512,7 @@ function rankStationsAlongRoute(origin, path, routeKm, corridorKm, cngKm, petrol
     score += proj.alongKm; // farther along route when tied
     score -= proj.offKm * 40; // prefer closer to road
     if (fuel === "cng") score += 50000;
-    if (preferHighway) {
-      if (s.tollAccess === "on_network") score += 40;
-      else if (s.tollAccess === "no_toll") score += 10;
-      else if (s.tollAccess === "exit_reenter") score -= 25;
-    }
+    score += tollPreferScore(s, preferHighway);
     out.push({
       s: s,
       d: proj.alongKm, // treat "distance" as along-route for ETA / reserve UI
@@ -1591,11 +1595,7 @@ function scoreCorridorHop(cand, fromAlong, tankKm, petrolKm, reservePct, preferH
     score = 1e6 + legKm * 10 - Math.abs(petrolLeftArr - petrolReserveKm) * 5;
   }
   score -= cand.offKm * 40;
-  if (preferHighway) {
-    if (cand.s.tollAccess === "on_network") score += 40;
-    else if (cand.s.tollAccess === "no_toll") score += 10;
-    else if (cand.s.tollAccess === "exit_reenter") score -= 25;
-  }
+  score += tollPreferScore(cand.s, preferHighway);
   return {
     s: cand.s,
     d: legKm,
@@ -1612,7 +1612,7 @@ function scoreCorridorHop(cand, fromAlong, tankKm, petrolKm, reservePct, preferH
     cngReserveKm: cngReserveKm,
     petrolReserveKm: petrolReserveKm,
     hwy: cand.hwy,
-    noExit: cand.noExit,
+    noExit: noTollExit(cand.s),
     score: score
   };
 }
@@ -1685,20 +1685,25 @@ function planFullItinerary(origin, dest, path, routeKm, corridorKm, cngKm, petro
 
     var picked = null;
     var closedFallback = null;
-    for (var k = 0; k < ranked.length; k++) {
-      var cand = ranked[k];
-      var eta = new Date(leaveAt.getTime() + driveMinutes(cand.d, speed) * 60000);
-      var openSt = stationOpenAt(cand.s, eta);
-      cand.eta = eta;
-      cand.openAt = openSt;
-      if (openSt.open === false) {
-        if (!closedFallback) closedFallback = cand;
-        continue; // prefer open / unknown over known-closed
+    function tryPickFrom(list, onlyNoExit) {
+      for (var k = 0; k < list.length; k++) {
+        var cand = list[k];
+        if (onlyNoExit && !cand.noExit) continue;
+        var eta = new Date(leaveAt.getTime() + driveMinutes(cand.d, speed) * 60000);
+        var openSt = stationOpenAt(cand.s, eta);
+        cand.eta = eta;
+        cand.openAt = openSt;
+        if (openSt.open === false) {
+          if (!closedFallback) closedFallback = cand;
+          continue; // prefer open / unknown over known-closed
+        }
+        return cand;
       }
-      // requireOpen (= “Open now only”) still allows unknown hours, rejects closed only
-      picked = cand;
-      break;
+      return null;
     }
+    // With “Prefer no toll exit”, try ADS / no-casello stops first
+    if (preferHighway) picked = tryPickFrom(ranked, true);
+    if (!picked) picked = tryPickFrom(ranked, false);
     if (!picked && !requireOpen) picked = closedFallback;
     if (!picked) {
       stuck = {
