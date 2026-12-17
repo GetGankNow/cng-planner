@@ -79,17 +79,44 @@ Also mentions Creative Commons / OSM for brands & hours; MTS-K CC BY 4.0 for DE 
 
 **Planner:** do **not** call Petroly’s private InstantDB/route hosts. Keep MIMIT CSV + E-Control + Tankerkönig public API.
 
+## 4. Fuel Flash / Benzinpreis-Blitz 1.40.4
+
+Package `de.mwwebwork.benzinpreisblitz` — APK you dropped 2026-12-17.
+
+| Item | Value |
+|------|--------|
+| Private API base | `https://api.benzinpreis-blitz.de/app/v10` (was v9 in older builds) |
+| Auth header name | `x-api-key` / `api-key` (client key not a usable open feed) |
+| Other hosts | `https://www.benzinpreis-blitz.de`, `https://www.fuelflash.eu`, Ryd pay deep-link |
+| Static asset | `assets/json/config.json` → brands / services / payments / per-country fuel ids |
+| Website search | Server-rendered HTML (`?land=at&sorte=cng&suchfeld=…`); bulk fetch gets **403** |
+
+Paths seen in binary (not a documented public station-price API):
+
+- `/app/faqnew/?lang=`
+- `/app/news/?lang=`
+- `/newstation/`
+- `/auth/login`
+
+**CNG:** Austria searchable fuel set includes id **12** (matches website `sorte=cng`). FAQ: AT CNG/Super/Diesel from **E-Control**; DE Super/Diesel/E10 from **MTS-K**. No direct `api.e-control.at` / Tankerkönig / MIMIT URLs in the APK — the app talks only to their private backend, which redistributes those sources.
+
+**Probed:** unauthenticated `/stations`, `/search`, `/list`, `/prices` → **404**. Do **not** wire `api.benzinpreis-blitz.de` into the planner.
+
+**Useful extract:** brand taxonomy saved as `apk/fuelflash_brands.json` (168 brands) to improve station brand labels — not for live prices.
+
 ## APKMirror note
 
 These packages are still **not** listed on APKMirror. You used APKPure XAPKs successfully.
 
 ## What this changes for CNG Planner
 
-No code change required for correctness:
+Price correctness unchanged — keep official feeds:
 
 - DE petrol → Tankerkönig public API (already)
 - AT petrol + CNG → E-Control (already)
 - IT Metano + Benzina → MIMIT (already; Prezzi Benzina / Petroly IT attribution)
+
+Brand display: fill `station.brand` from Google place name / MIMIT Bandiera / Tankerkönig brand / Fuel Flash brand list.
 
 Optional later: live Tankerkönig refresh when `TANKERKOENIG_API_KEY` is set (already supported in `apk/refresh_feeds.py`).
 

@@ -14,7 +14,7 @@
   "stations": [
     {
       "name": "Nürnberg",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 49.429555,
       "lon": 11.070066,
       "city": "",
@@ -45,7 +45,7 @@
     },
     {
       "name": "Nürnberg",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 49.474207,
       "lon": 11.064658,
       "city": "",
@@ -79,7 +79,7 @@
     },
     {
       "name": "Nürnberg",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 49.424069,
       "lon": 11.105994,
       "city": "",
@@ -113,7 +113,7 @@
     },
     {
       "name": "Nürnberg",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 49.457253,
       "lon": 11.018345,
       "city": "",
@@ -147,7 +147,7 @@
     },
     {
       "name": "Fürth",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 49.467583,
       "lon": 11.005417,
       "city": "",
@@ -181,7 +181,7 @@
     },
     {
       "name": "Erlangen",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 49.582417,
       "lon": 10.993833,
       "city": "",
@@ -215,7 +215,7 @@
     },
     {
       "name": "Langenzenn",
-      "brand": "",
+      "brand": "ELO",
       "lat": 49.485389,
       "lon": 10.78125,
       "city": "",
@@ -246,7 +246,7 @@
     },
     {
       "name": "Schnaittach",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 49.566969,
       "lon": 11.32713,
       "city": "",
@@ -277,7 +277,7 @@
     },
     {
       "name": "Ansbach",
-      "brand": "",
+      "brand": "AVIA",
       "lat": 49.298886,
       "lon": 10.583585,
       "city": "",
@@ -306,7 +306,7 @@
     },
     {
       "name": "Strullendorf",
-      "brand": "",
+      "brand": "Strullendorf",
       "lat": 49.841434,
       "lon": 10.955011,
       "city": "",
@@ -335,7 +335,7 @@
     },
     {
       "name": "Pegnitz",
-      "brand": "",
+      "brand": "Stadtwerke",
       "lat": 49.762181,
       "lon": 11.549769,
       "city": "",
@@ -364,7 +364,7 @@
     },
     {
       "name": "Bamberg",
-      "brand": "",
+      "brand": "Bavaria Petrol",
       "lat": 49.886672,
       "lon": 10.921837,
       "city": "",
@@ -393,7 +393,7 @@
     },
     {
       "name": "Bamberg",
-      "brand": "",
+      "brand": "SEFE",
       "lat": 49.91971,
       "lon": 10.88668,
       "city": "",
@@ -422,7 +422,7 @@
     },
     {
       "name": "Bayreuth",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 49.93621,
       "lon": 11.59119,
       "city": "",
@@ -451,7 +451,7 @@
     },
     {
       "name": "Bindlach",
-      "brand": "",
+      "brand": "VERBIO",
       "lat": 49.971141,
       "lon": 11.616851,
       "city": "",
@@ -480,7 +480,7 @@
     },
     {
       "name": "Kitzingen",
-      "brand": "",
+      "brand": "BioCNG-Tankstelle Kitzingen",
       "lat": 49.741111,
       "lon": 10.181556,
       "city": "",
@@ -509,7 +509,7 @@
     },
     {
       "name": "Haßfurt",
-      "brand": "",
+      "brand": "Erdgastankstelle Stadtwerk Haßfurt G",
       "lat": 50.028748,
       "lon": 10.533223,
       "city": "",
@@ -538,7 +538,7 @@
     },
     {
       "name": "Kulmbach",
-      "brand": "",
+      "brand": "Erdgastankstelle (EC)",
       "lat": 50.11313,
       "lon": 11.45591,
       "city": "",
@@ -567,7 +567,7 @@
     },
     {
       "name": "Satteldorf",
-      "brand": "",
+      "brand": "TOTAL",
       "lat": 49.18164,
       "lon": 10.06925,
       "city": "",
@@ -596,7 +596,7 @@
     },
     {
       "name": "Sulzbach-Rosenberg",
-      "brand": "",
+      "brand": "Bergler",
       "lat": 49.494099,
       "lon": 11.775078,
       "city": "",
@@ -625,7 +625,7 @@
     },
     {
       "name": "Neumarkt",
-      "brand": "",
+      "brand": "AVIA",
       "lat": 49.26456,
       "lon": 11.45786,
       "city": "",
@@ -654,7 +654,7 @@
     },
     {
       "name": "Weißenburg",
-      "brand": "",
+      "brand": "Steil Energie GmbH",
       "lat": 49.019908,
       "lon": 10.951138,
       "city": "",
@@ -683,7 +683,7 @@
     },
     {
       "name": "Treuchtlingen",
-      "brand": "",
+      "brand": "Treuchtlingen",
       "lat": 48.94267,
       "lon": 10.91469,
       "city": "",
@@ -709,7 +709,7 @@
     },
     {
       "name": "Burglengenfeld",
-      "brand": "",
+      "brand": "tankpool24",
       "lat": 49.210892,
       "lon": 12.018593,
       "city": "",
@@ -738,7 +738,7 @@
     },
     {
       "name": "Nördlingen",
-      "brand": "",
+      "brand": "TOTALEnergies",
       "lat": 48.860797,
       "lon": 10.501933,
       "city": "",
@@ -767,7 +767,7 @@
     },
     {
       "name": "Schwandorf",
-      "brand": "",
+      "brand": "Globus",
       "lat": 49.31287,
       "lon": 12.147574,
       "city": "",
@@ -796,7 +796,7 @@
     },
     {
       "name": "Eichstätt",
-      "brand": "",
+      "brand": "Agip",
       "lat": 48.884848,
       "lon": 11.189462,
       "city": "",
@@ -830,7 +830,7 @@
     },
     {
       "name": "Donauwörth",
-      "brand": "",
+      "brand": "Agip",
       "lat": 48.705028,
       "lon": 10.750306,
       "city": "",
@@ -859,7 +859,7 @@
     },
     {
       "name": "Ingolstadt",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.77525,
       "lon": 11.459361,
       "city": "",
@@ -893,7 +893,7 @@
     },
     {
       "name": "Neuburg",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.72025,
       "lon": 11.171722,
       "city": "",
@@ -927,7 +927,7 @@
     },
     {
       "name": "Regensburg",
-      "brand": "",
+      "brand": "Shell",
       "lat": 48.995238,
       "lon": 12.151078,
       "city": "",
@@ -956,7 +956,7 @@
     },
     {
       "name": "Regensburg",
-      "brand": "",
+      "brand": "TOTALEnergies",
       "lat": 49.013178,
       "lon": 12.139704,
       "city": "",
@@ -985,7 +985,7 @@
     },
     {
       "name": "Elsendorf",
-      "brand": "",
+      "brand": "Agip",
       "lat": 48.71649,
       "lon": 11.80058,
       "city": "",
@@ -1014,7 +1014,7 @@
     },
     {
       "name": "Pfaffenhofen",
-      "brand": "",
+      "brand": "DELTIN Tankstelle Pfaffenhofen",
       "lat": 48.543101,
       "lon": 11.511503,
       "city": "",
@@ -1043,7 +1043,7 @@
     },
     {
       "name": "Schweitenkirchen",
-      "brand": "",
+      "brand": "Truck2Park Schweitenkirchen",
       "lat": 48.510325,
       "lon": 11.581725,
       "city": "",
@@ -1072,7 +1072,7 @@
     },
     {
       "name": "Gersthofen",
-      "brand": "",
+      "brand": "Agip",
       "lat": 48.436794,
       "lon": 10.869125,
       "city": "",
@@ -1106,7 +1106,7 @@
     },
     {
       "name": "Dingolfing",
-      "brand": "",
+      "brand": "Eni",
       "lat": 48.645313,
       "lon": 12.484679,
       "city": "",
@@ -1135,7 +1135,7 @@
     },
     {
       "name": "Fürholzen",
-      "brand": "",
+      "brand": "Shell",
       "lat": 48.338063,
       "lon": 11.607359,
       "city": "",
@@ -1169,7 +1169,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "Eni",
       "lat": 48.353911,
       "lon": 11.749985,
       "city": "",
@@ -1198,7 +1198,7 @@
     },
     {
       "name": "Freising",
-      "brand": "",
+      "brand": "OG Clean Fuels CNG Tankstelle",
       "lat": 48.384139,
       "lon": 11.764083,
       "city": "",
@@ -1227,7 +1227,7 @@
     },
     {
       "name": "Dasing",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.39025,
       "lon": 11.06387,
       "city": "",
@@ -1264,7 +1264,7 @@
     },
     {
       "name": "Augsburg",
-      "brand": "",
+      "brand": "Augsburg",
       "lat": 48.37267,
       "lon": 10.91342,
       "city": "",
@@ -1290,7 +1290,7 @@
     },
     {
       "name": "Augsburg",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.3445,
       "lon": 10.885278,
       "city": "",
@@ -1324,7 +1324,7 @@
     },
     {
       "name": "Dachau",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.259694,
       "lon": 11.470001,
       "city": "",
@@ -1358,7 +1358,7 @@
     },
     {
       "name": "Fürstenfeldbruck",
-      "brand": "",
+      "brand": "CNG Erdgastankstelle (Automat) Autoh",
       "lat": 48.186692,
       "lon": 11.245386,
       "city": "",
@@ -1387,7 +1387,7 @@
     },
     {
       "name": "Erding",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.314778,
       "lon": 11.892917,
       "city": "",
@@ -1416,7 +1416,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "SWM Biogastankstelle",
       "lat": 48.118278,
       "lon": 11.558167,
       "city": "",
@@ -1445,7 +1445,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.126967,
       "lon": 11.522207,
       "city": "",
@@ -1479,7 +1479,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "ARAL",
       "lat": 48.176111,
       "lon": 11.535729,
       "city": "",
@@ -1513,7 +1513,7 @@
     },
     {
       "name": "Unterföhring",
-      "brand": "",
+      "brand": "ALLGUTH",
       "lat": 48.18028,
       "lon": 11.65366,
       "city": "",
@@ -1547,7 +1547,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "Eni",
       "lat": 48.098972,
       "lon": 11.506972,
       "city": "",
@@ -1581,7 +1581,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "ALLGUTH",
       "lat": 48.17896,
       "lon": 11.486918,
       "city": "",
@@ -1615,7 +1615,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "Bavaria Petrol",
       "lat": 48.141389,
       "lon": 11.413611,
       "city": "",
@@ -1649,7 +1649,7 @@
     },
     {
       "name": "Landsberg",
-      "brand": "",
+      "brand": "ALLGUTH",
       "lat": 48.051583,
       "lon": 10.8925,
       "city": "",
@@ -1678,7 +1678,7 @@
     },
     {
       "name": "Bad Wörishofen",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 48.010164,
       "lon": 10.598947,
       "city": "",
@@ -1707,7 +1707,7 @@
     },
     {
       "name": "Kaufbeuren",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 47.900917,
       "lon": 10.640151,
       "city": "",
@@ -1736,7 +1736,7 @@
     },
     {
       "name": "Ottobrunn",
-      "brand": "",
+      "brand": "Bavaria Petrol",
       "lat": 48.06313,
       "lon": 11.65209,
       "city": "",
@@ -1770,7 +1770,7 @@
     },
     {
       "name": "München",
-      "brand": "",
+      "brand": "HEM",
       "lat": 48.111229,
       "lon": 11.713083,
       "city": "",
@@ -1804,7 +1804,7 @@
     },
     {
       "name": "Wolfratshausen",
-      "brand": "",
+      "brand": "Wolfratshausen",
       "lat": 47.90425,
       "lon": 11.422417,
       "city": "",
@@ -1830,7 +1830,7 @@
     },
     {
       "name": "Ebersberg",
-      "brand": "",
+      "brand": "Ebersberg",
       "lat": 48.096596,
       "lon": 11.961986,
       "city": "",
@@ -1856,7 +1856,7 @@
     },
     {
       "name": "Rosenheim",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 47.843196,
       "lon": 12.082413,
       "city": "",
@@ -1890,7 +1890,7 @@
     },
     {
       "name": "Traunreut",
-      "brand": "",
+      "brand": "AVIA",
       "lat": 47.962229,
       "lon": 12.610749,
       "city": "",
@@ -1919,7 +1919,7 @@
     },
     {
       "name": "Mühldorf",
-      "brand": "",
+      "brand": "Breintner Tankstelle",
       "lat": 48.245594,
       "lon": 12.510105,
       "city": "",
@@ -1948,7 +1948,7 @@
     },
     {
       "name": "Burghausen",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 48.17517,
       "lon": 12.82533,
       "city": "",
@@ -1977,7 +1977,7 @@
     },
     {
       "name": "Saalfelden",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.427924,
       "lon": 12.842016,
       "city": "",
@@ -2015,7 +2015,7 @@
     },
     {
       "name": "Puch",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.732224,
       "lon": 13.086237,
       "city": "",
@@ -2046,14 +2046,14 @@
       "priceMatchM": 5.6,
       "priceAgeDays": 0,
       "hasPetrol": true,
-      "petrolPrice": "1.598 €/L (Super 95)",
+      "petrolPrice": "1.649 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 1476.3
+      "petrolMatchM": 1191.7
     },
     {
       "name": "Irschenberg",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.82666,
       "lon": 11.89805,
       "city": "",
@@ -2087,7 +2087,7 @@
     },
     {
       "name": "Niederndorf",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 47.648821,
       "lon": 12.197063,
       "city": "",
@@ -2125,7 +2125,7 @@
     },
     {
       "name": "Oberndorf",
-      "brand": "",
+      "brand": "Oberndorf",
       "lat": 47.496261,
       "lon": 12.388622,
       "city": "",
@@ -2141,7 +2141,7 @@
       "routeKm": 219.6,
       "routeDistKm": 40.8,
       "hasPetrol": true,
-      "petrolPrice": "1.664 €/L (Super 95)",
+      "petrolPrice": "1.654 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner",
       "petrolMatchM": 16.6,
@@ -2160,7 +2160,7 @@
     },
     {
       "name": "Sankt Johann",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.526884,
       "lon": 12.424263,
       "city": "",
@@ -2199,7 +2199,7 @@
     },
     {
       "name": "Wörgl",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.482738,
       "lon": 12.05854,
       "city": "",
@@ -2226,14 +2226,14 @@
       "googleName": "Eni",
       "googleMatchM": 2.8,
       "hasPetrol": true,
-      "petrolPrice": "1.652 €/L (Super 95)",
+      "petrolPrice": "1.639 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
       "petrolMatchM": 174.0
     },
     {
       "name": "Wiesing",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.403357,
       "lon": 11.802993,
       "city": "",
@@ -2264,14 +2264,14 @@
       "priceMatchM": 21.9,
       "priceAgeDays": 0,
       "hasPetrol": true,
-      "petrolPrice": "1.689 €/L (Super 95)",
+      "petrolPrice": "1.699 €/L (Super 95)",
       "petrolSelf": true,
-      "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 2042.6
+      "petrolSource": "Spritpreisrechner",
+      "petrolMatchM": 21.9
     },
     {
       "name": "Brixlegg",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.43244,
       "lon": 11.87881,
       "city": "",
@@ -2287,10 +2287,10 @@
       "routeKm": 253.5,
       "routeDistKm": 16.7,
       "hasPetrol": true,
-      "petrolPrice": "1.739 €/L (Super 95)",
+      "petrolPrice": "1.729 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner",
-      "petrolMatchM": 146.0,
+      "petrolMatchM": 146.2,
       "priceSource": "Spritpreisrechner",
       "priceUpdated": "2026-12-17",
       "tollAccess": "vignette",
@@ -2309,7 +2309,7 @@
     },
     {
       "name": "Schlitters",
-      "brand": "",
+      "brand": "AVIA",
       "lat": 47.381291,
       "lon": 11.834254,
       "city": "",
@@ -2347,7 +2347,7 @@
     },
     {
       "name": "Vomp",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.352781,
       "lon": 11.700347,
       "city": "",
@@ -2380,7 +2380,7 @@
     },
     {
       "name": "Oberau",
-      "brand": "",
+      "brand": "Oberau",
       "lat": 47.560278,
       "lon": 11.127028,
       "city": "",
@@ -2406,7 +2406,7 @@
     },
     {
       "name": "Innsbruck",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.2625,
       "lon": 11.372778,
       "city": "",
@@ -2422,7 +2422,7 @@
       "routeKm": 287.3,
       "routeDistKm": 1.5,
       "hasPetrol": true,
-      "petrolPrice": "1.719 €/L (Super 95)",
+      "petrolPrice": "1.689 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner",
       "petrolMatchM": 7.8,
@@ -2444,7 +2444,7 @@
     },
     {
       "name": "Innsbruck",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.2635,
       "lon": 11.433205,
       "city": "",
@@ -2470,8 +2470,8 @@
       "hasPetrol": true,
       "petrolPrice": "1.689 €/L (Super 95)",
       "petrolSelf": true,
-      "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 264.1,
+      "petrolSource": "Spritpreisrechner",
+      "petrolMatchM": 5.9,
       "googlePlaceId": "ChIJicX3AzdpnUcR3RJ3Rylhutk",
       "googleName": "Eni",
       "googleMatchM": 11.2,
@@ -2483,7 +2483,7 @@
     },
     {
       "name": "Kematen",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.261669,
       "lon": 11.26425,
       "city": "",
@@ -2508,10 +2508,10 @@
       "hoursSource": "google",
       "hoursUpdated": "2026-12-17",
       "hasPetrol": true,
-      "petrolPrice": "1.709 €/L (Super 95)",
+      "petrolPrice": "1.699 €/L (Super 95)",
       "petrolSelf": true,
-      "petrolSource": "Spritpreisrechner",
-      "petrolMatchM": 31.6,
+      "petrolSource": "Spritpreisrechner-area",
+      "petrolMatchM": 1420.8,
       "googlePlaceId": "ChIJeTaBt-4UnUcRVKpnAScv4OM",
       "googleName": "ENI-GUTMANN Tankstelle",
       "googleMatchM": 18.8,
@@ -2521,7 +2521,7 @@
     },
     {
       "name": "Mils",
-      "brand": "",
+      "brand": "Gutmann",
       "lat": 47.281191,
       "lon": 11.533906,
       "city": "",
@@ -2559,7 +2559,7 @@
     },
     {
       "name": "Telfs",
-      "brand": "",
+      "brand": "Tankstelle Waldhart-Troppacher",
       "lat": 47.314049,
       "lon": 11.100153,
       "city": "",
@@ -2597,7 +2597,7 @@
     },
     {
       "name": "Garmisch-Partenkirchen",
-      "brand": "",
+      "brand": "Erdgastankstelle 24h CNG",
       "lat": 47.502389,
       "lon": 11.097722,
       "city": "",
@@ -2626,7 +2626,7 @@
     },
     {
       "name": "Ötztal - Bahnhof",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.231729,
       "lon": 10.853174,
       "city": "",
@@ -2664,7 +2664,7 @@
     },
     {
       "name": "Mils",
-      "brand": "",
+      "brand": "Ala",
       "lat": 47.213379,
       "lon": 10.69736,
       "city": "",
@@ -2702,7 +2702,7 @@
     },
     {
       "name": "Reutte",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.480227,
       "lon": 10.735376,
       "city": "",
@@ -2740,7 +2740,7 @@
     },
     {
       "name": "Zams",
-      "brand": "",
+      "brand": "DISK Tankstelle",
       "lat": 47.152689,
       "lon": 10.582803,
       "city": "",
@@ -2778,7 +2778,7 @@
     },
     {
       "name": "Vils",
-      "brand": "",
+      "brand": "Shell",
       "lat": 47.550226,
       "lon": 10.657547,
       "city": "",
@@ -2812,7 +2812,7 @@
     },
     {
       "name": "Prutz",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.09176,
       "lon": 10.667012,
       "city": "",
@@ -2845,7 +2845,7 @@
     },
     {
       "name": "Matrei",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.140636,
       "lon": 11.446123,
       "city": "",
@@ -2875,7 +2875,7 @@
       "petrolPrice": "1.739 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 4903.7,
+      "petrolMatchM": 1424.7,
       "priceVendor": "Spritpreisrechner",
       "priceUpdated": "2026-12-17",
       "priceAgeDays": 0,
@@ -2883,7 +2883,7 @@
     },
     {
       "name": "Matrei",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.139688,
       "lon": 11.448526,
       "city": "",
@@ -2913,7 +2913,7 @@
       "petrolPrice": "1.739 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 4753.6,
+      "petrolMatchM": 1270.5,
       "priceVendor": "Spritpreisrechner",
       "priceUpdated": "2026-12-17",
       "priceAgeDays": 0,
@@ -2921,7 +2921,7 @@
     },
     {
       "name": "Mieders",
-      "brand": "",
+      "brand": "Eni",
       "lat": 47.159875,
       "lon": 11.367928,
       "city": "",
@@ -2959,7 +2959,7 @@
     },
     {
       "name": "Campo di Trens",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.880352,
       "lon": 11.43522,
       "city": "",
@@ -2996,7 +2996,7 @@
     },
     {
       "name": "Ortisei",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.5678,
       "lon": 11.6855,
       "city": "",
@@ -3030,7 +3030,7 @@
     },
     {
       "name": "Naturns",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 46.662906,
       "lon": 11.043354,
       "city": "",
@@ -3067,7 +3067,7 @@
     },
     {
       "name": "Bolzano",
-      "brand": "",
+      "brand": "Bolzano",
       "lat": 46.471307,
       "lon": 11.316851,
       "city": "",
@@ -3098,7 +3098,7 @@
     },
     {
       "name": "Bolzano",
-      "brand": "",
+      "brand": "Bolzano",
       "lat": 46.484639,
       "lon": 11.294349,
       "city": "",
@@ -3124,7 +3124,7 @@
     },
     {
       "name": "Eppan",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.49464,
       "lon": 11.281389,
       "city": "",
@@ -3158,7 +3158,7 @@
     },
     {
       "name": "Salorno",
-      "brand": "",
+      "brand": "Distributore Firmin Salorno",
       "lat": 46.245867,
       "lon": 11.212709,
       "city": "",
@@ -3195,7 +3195,7 @@
     },
     {
       "name": "Trento",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.0959,
       "lon": 11.0974,
       "city": "",
@@ -3229,7 +3229,7 @@
     },
     {
       "name": "Trento",
-      "brand": "",
+      "brand": "Delta energy",
       "lat": 46.116152,
       "lon": 11.089033,
       "city": "",
@@ -3263,7 +3263,7 @@
     },
     {
       "name": "Lavis",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 46.141489,
       "lon": 11.087402,
       "city": "",
@@ -3304,7 +3304,7 @@
     },
     {
       "name": "Lavis",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.140554,
       "lon": 11.085657,
       "city": "",
@@ -3342,7 +3342,7 @@
     },
     {
       "name": "Roncegno",
-      "brand": "",
+      "brand": "Agip",
       "lat": 46.04505,
       "lon": 11.42255,
       "city": "",
@@ -3376,7 +3376,7 @@
     },
     {
       "name": "Fonzaso",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 46.002307,
       "lon": 11.826167,
       "city": "",
@@ -3413,7 +3413,7 @@
     },
     {
       "name": "Nogaredo",
-      "brand": "",
+      "brand": "Nogaredo",
       "lat": 45.902874,
       "lon": 11.027805,
       "city": "",
@@ -3451,7 +3451,7 @@
     },
     {
       "name": "Rovereto",
-      "brand": "",
+      "brand": "Metano Rovereto",
       "lat": 45.86434,
       "lon": 11.01366,
       "city": "",
@@ -3485,7 +3485,7 @@
     },
     {
       "name": "Nogaredo",
-      "brand": "",
+      "brand": "Distributore metano",
       "lat": 45.902039,
       "lon": 11.026053,
       "city": "",
@@ -3526,7 +3526,7 @@
     },
     {
       "name": "Santorso",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 45.742303,
       "lon": 11.416308,
       "city": "",
@@ -3563,7 +3563,7 @@
     },
     {
       "name": "Schio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.717727,
       "lon": 11.391993,
       "city": "",
@@ -3597,7 +3597,7 @@
     },
     {
       "name": "Schio",
-      "brand": "",
+      "brand": "Berica Carburanti",
       "lat": 45.723776,
       "lon": 11.416707,
       "city": "",
@@ -3634,7 +3634,7 @@
     },
     {
       "name": "Chiuppano",
-      "brand": "",
+      "brand": "Benza",
       "lat": 45.76655,
       "lon": 11.45539,
       "city": "",
@@ -3668,7 +3668,7 @@
     },
     {
       "name": "Thiene",
-      "brand": "",
+      "brand": "Eni",
       "lat": 45.71585,
       "lon": 11.47145,
       "city": "",
@@ -3705,7 +3705,7 @@
     },
     {
       "name": "Pianezze",
-      "brand": "",
+      "brand": "GNP",
       "lat": 45.719216,
       "lon": 11.650217,
       "city": "",
@@ -3742,7 +3742,7 @@
     },
     {
       "name": "Marostica",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.759885,
       "lon": 11.692368,
       "city": "",
@@ -3776,7 +3776,7 @@
     },
     {
       "name": "Nove",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 45.710783,
       "lon": 11.675457,
       "city": "",
@@ -3810,7 +3810,7 @@
     },
     {
       "name": "Bassano del Grappa",
-      "brand": "",
+      "brand": "Metano Auto",
       "lat": 45.74013,
       "lon": 11.75255,
       "city": "",
@@ -3844,7 +3844,7 @@
     },
     {
       "name": "San Vito di Leguzzano",
-      "brand": "",
+      "brand": "VITO",
       "lat": 45.68839,
       "lon": 11.377049,
       "city": "",
@@ -3881,7 +3881,7 @@
     },
     {
       "name": "San Vito di Leguzzano",
-      "brand": "",
+      "brand": "VITO",
       "lat": 45.694213,
       "lon": 11.387543,
       "city": "",
@@ -3915,7 +3915,7 @@
     },
     {
       "name": "Castelgomberto",
-      "brand": "",
+      "brand": "Eni",
       "lat": 45.570991,
       "lon": 11.384056,
       "city": "",
@@ -3952,7 +3952,7 @@
     },
     {
       "name": "Montecchio Maggiore",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.510077,
       "lon": 11.392276,
       "city": "",
@@ -3989,7 +3989,7 @@
     },
     {
       "name": "Marano Vicentino",
-      "brand": "",
+      "brand": "Distributore AF Petroli",
       "lat": 45.679893,
       "lon": 11.45387,
       "city": "",
@@ -4023,7 +4023,7 @@
     },
     {
       "name": "Thiene",
-      "brand": "",
+      "brand": "LIQUIMET GNL _ BC",
       "lat": 45.689952,
       "lon": 11.468792,
       "city": "",
@@ -4060,7 +4060,7 @@
     },
     {
       "name": "Montecchio Maggiore",
-      "brand": "",
+      "brand": "HAM",
       "lat": 45.488378,
       "lon": 11.42516,
       "city": "",
@@ -4097,7 +4097,7 @@
     },
     {
       "name": "Altavilla Vicentina",
-      "brand": "",
+      "brand": "Bianco Carburanti",
       "lat": 45.519561,
       "lon": 11.476611,
       "city": "",
@@ -4134,7 +4134,7 @@
     },
     {
       "name": "Vicenza",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 45.551465,
       "lon": 11.51341,
       "city": "",
@@ -4163,7 +4163,7 @@
     },
     {
       "name": "Vicenza",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.56531,
       "lon": 11.55146,
       "city": "",
@@ -4197,7 +4197,7 @@
     },
     {
       "name": "Vicenza",
-      "brand": "",
+      "brand": "Bianco Carburanti LNG Metano e GPL",
       "lat": 45.554351,
       "lon": 11.574248,
       "city": "",
@@ -4234,7 +4234,7 @@
     },
     {
       "name": "Vicenza",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 45.526902,
       "lon": 11.594683,
       "city": "",
@@ -4271,7 +4271,7 @@
     },
     {
       "name": "Bolzano Vicentino",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 45.589231,
       "lon": 11.63025,
       "city": "",
@@ -4308,7 +4308,7 @@
     },
     {
       "name": "San Pietro in Gu",
-      "brand": "",
+      "brand": "Metanauto Group",
       "lat": 45.60453,
       "lon": 11.670398,
       "city": "",
@@ -4337,12 +4337,12 @@
       "googleName": "Metanauto Group",
       "googleMatchM": 32.5,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 2,
+      "priceAgeDays": 3,
       "hasPetrol": false
     },
     {
       "name": "Carmignano di Brenta",
-      "brand": "",
+      "brand": "AF Petroli",
       "lat": 45.611745,
       "lon": 11.688508,
       "city": "",
@@ -4379,7 +4379,7 @@
     },
     {
       "name": "Grumolo delle Abbadesse",
-      "brand": "",
+      "brand": "Metanauto Group",
       "lat": 45.49607,
       "lon": 11.65496,
       "city": "",
@@ -4408,12 +4408,12 @@
       "googleName": "Metanauto Group",
       "googleMatchM": 77.3,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 2,
+      "priceAgeDays": 3,
       "hasPetrol": false
     },
     {
       "name": "Fontaniva",
-      "brand": "",
+      "brand": "Eni",
       "lat": 45.6422,
       "lon": 11.7406,
       "city": "",
@@ -4450,7 +4450,7 @@
     },
     {
       "name": "Camisano Vicentino",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 45.525447,
       "lon": 11.734406,
       "city": "",
@@ -4487,7 +4487,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 45.428352,
       "lon": 10.993821,
       "city": "",
@@ -4524,7 +4524,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 45.4237,
       "lon": 10.9939,
       "city": "",
@@ -4558,7 +4558,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "DB Fuel - Via Legnago, VR",
       "lat": 45.403133,
       "lon": 11.005863,
       "city": "",
@@ -4595,7 +4595,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.452177,
       "lon": 11.052224,
       "city": "",
@@ -4629,7 +4629,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.416918,
       "lon": 10.929664,
       "city": "",
@@ -4666,7 +4666,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "OG CLEAN FUELS",
       "lat": 45.388835,
       "lon": 10.99323,
       "city": "",
@@ -4697,7 +4697,7 @@
     },
     {
       "name": "San Giovanni Lupatoto",
-      "brand": "",
+      "brand": "Toil",
       "lat": 45.39652,
       "lon": 11.02755,
       "city": "",
@@ -4734,7 +4734,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 45.401097,
       "lon": 10.938946,
       "city": "",
@@ -4771,7 +4771,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Ego",
       "lat": 45.38454,
       "lon": 10.97186,
       "city": "",
@@ -4808,7 +4808,7 @@
     },
     {
       "name": "San Pietro in Cariano",
-      "brand": "",
+      "brand": "Metanauto Group",
       "lat": 45.48239,
       "lon": 10.93276,
       "city": "",
@@ -4837,12 +4837,12 @@
       "googleName": "Metanauto Group",
       "googleMatchM": 7.5,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 2,
+      "priceAgeDays": 3,
       "hasPetrol": false
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 45.40472,
       "lon": 11.06416,
       "city": "",
@@ -4876,7 +4876,7 @@
     },
     {
       "name": "San Martino Buon Albergo",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.419362,
       "lon": 11.076552,
       "city": "",
@@ -4910,7 +4910,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Distributore Metano e GPL",
       "lat": 45.44796,
       "lon": 10.89688,
       "city": "",
@@ -4947,7 +4947,7 @@
     },
     {
       "name": "Verona",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 45.446228,
       "lon": 10.895817,
       "city": "",
@@ -4984,7 +4984,7 @@
     },
     {
       "name": "Negrar",
-      "brand": "",
+      "brand": "Eni",
       "lat": 45.5111,
       "lon": 10.93395,
       "city": "",
@@ -5021,7 +5021,7 @@
     },
     {
       "name": "San Martino Buon Albergo",
-      "brand": "",
+      "brand": "Metanauto S. Martino S.r.l.",
       "lat": 45.41792,
       "lon": 11.1031,
       "city": "",
@@ -5058,7 +5058,7 @@
     },
     {
       "name": "Villafranca di Verona",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.3861,
       "lon": 10.8971,
       "city": "",
@@ -5093,7 +5093,7 @@
     },
     {
       "name": "Sommacampagna",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 45.413977,
       "lon": 10.871337,
       "city": "",
@@ -5131,7 +5131,7 @@
     },
     {
       "name": "Sona",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.4398,
       "lon": 10.85018,
       "city": "",
@@ -5168,7 +5168,7 @@
     },
     {
       "name": "Sommacampagna",
-      "brand": "",
+      "brand": "Metano E Gpl",
       "lat": 45.4097,
       "lon": 10.8544,
       "city": "",
@@ -5205,7 +5205,7 @@
     },
     {
       "name": "San Pietro in Cariano",
-      "brand": "",
+      "brand": "Distributore TAP San Pietro in Caria",
       "lat": 45.5198,
       "lon": 10.8729,
       "city": "",
@@ -5242,7 +5242,7 @@
     },
     {
       "name": "Villafranca di Verona",
-      "brand": "",
+      "brand": "B-Petrol",
       "lat": 45.373542,
       "lon": 10.845733,
       "city": "",
@@ -5279,7 +5279,7 @@
     },
     {
       "name": "Villafranca di Verona",
-      "brand": "",
+      "brand": "Noaloil",
       "lat": 45.364908,
       "lon": 10.846246,
       "city": "",
@@ -5316,7 +5316,7 @@
     },
     {
       "name": "Colognola ai Colli",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.42675,
       "lon": 11.1764,
       "city": "",
@@ -5350,7 +5350,7 @@
     },
     {
       "name": "Castelnuovo del Garda",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.44214,
       "lon": 10.78174,
       "city": "",
@@ -5384,7 +5384,7 @@
     },
     {
       "name": "Villafranca di Verona",
-      "brand": "",
+      "brand": "RAN",
       "lat": 45.33904,
       "lon": 10.8345,
       "city": "",
@@ -5415,7 +5415,7 @@
     },
     {
       "name": "Cavaion Veronese",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 45.54384,
       "lon": 10.80217,
       "city": "",
@@ -5452,7 +5452,7 @@
     },
     {
       "name": "Valeggio sul Mincio",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 45.356191,
       "lon": 10.75089,
       "city": "",
@@ -5489,7 +5489,7 @@
     },
     {
       "name": "Guidizzolo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.3275,
       "lon": 10.563648,
       "city": "",
@@ -5523,7 +5523,7 @@
     },
     {
       "name": "Lonato del Garda",
-      "brand": "",
+      "brand": "IperStation - Lonato",
       "lat": 45.427988,
       "lon": 10.515451,
       "city": "",
@@ -5560,7 +5560,7 @@
     },
     {
       "name": "Lonato del Garda",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 45.449925,
       "lon": 10.471608,
       "city": "",
@@ -5594,7 +5594,7 @@
     },
     {
       "name": "Calcinato",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.43514,
       "lon": 10.42852,
       "city": "",
@@ -5628,7 +5628,7 @@
     },
     {
       "name": "Montichiari",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.40523,
       "lon": 10.427116,
       "city": "",
@@ -5662,7 +5662,7 @@
     },
     {
       "name": "Bedizzole",
-      "brand": "",
+      "brand": "bpetrol",
       "lat": 45.484641,
       "lon": 10.388083,
       "city": "",
@@ -5696,7 +5696,7 @@
     },
     {
       "name": "Nuvolera",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 45.527821,
       "lon": 10.388417,
       "city": "",
@@ -5730,7 +5730,7 @@
     },
     {
       "name": "Mazzano",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 45.5024,
       "lon": 10.3495,
       "city": "",
@@ -5764,7 +5764,7 @@
     },
     {
       "name": "Rezzato",
-      "brand": "",
+      "brand": "STAR",
       "lat": 45.504344,
       "lon": 10.339902,
       "city": "",
@@ -5801,7 +5801,7 @@
     },
     {
       "name": "Castenedolo",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 45.46151,
       "lon": 10.318289,
       "city": "",
@@ -5838,7 +5838,7 @@
     },
     {
       "name": "Castenedolo",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.479656,
       "lon": 10.297075,
       "city": "",
@@ -5869,7 +5869,7 @@
     },
     {
       "name": "Roncadelle",
-      "brand": "",
+      "brand": "API",
       "lat": 45.532667,
       "lon": 10.150087,
       "city": "",
@@ -5910,7 +5910,7 @@
     },
     {
       "name": "Oppeano",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.29085,
       "lon": 11.08475,
       "city": "",
@@ -5944,7 +5944,7 @@
     },
     {
       "name": "Buttapietra",
-      "brand": "",
+      "brand": "GABOGAS2",
       "lat": 45.32883,
       "lon": 11.00289,
       "city": "",
@@ -5978,7 +5978,7 @@
     },
     {
       "name": "Zevio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.369916,
       "lon": 11.048575,
       "city": "",
@@ -6012,7 +6012,6 @@
     },
     {
       "name": "Verona",
-      "brand": "",
       "lat": 45.35398,
       "lon": 10.995164,
       "city": "",
@@ -6049,7 +6048,7 @@
     },
     {
       "name": "Oppeano",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.303327,
       "lon": 11.134138,
       "city": "",
@@ -6083,7 +6082,7 @@
     },
     {
       "name": "Vigasio",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 45.3314,
       "lon": 10.9513,
       "city": "",
@@ -6120,7 +6119,7 @@
     },
     {
       "name": "Ronco all’Adige",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 45.35575,
       "lon": 11.17665,
       "city": "",
@@ -6157,7 +6156,7 @@
     },
     {
       "name": "Nogarole Rocca",
-      "brand": "",
+      "brand": "Distributore di Metano LNG e CNG",
       "lat": 45.285336,
       "lon": 10.858502,
       "city": "",
@@ -6194,7 +6193,7 @@
     },
     {
       "name": "Castelbelforte",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.207339,
       "lon": 10.895406,
       "city": "",
@@ -6224,7 +6223,7 @@
     },
     {
       "name": "San Bonifacio",
-      "brand": "",
+      "brand": "bpetrol",
       "lat": 45.387854,
       "lon": 11.251734,
       "city": "",
@@ -6261,7 +6260,7 @@
     },
     {
       "name": "Mozzecane",
-      "brand": "",
+      "brand": "B-Petrol Mozzecane (VR) - LNG Statio",
       "lat": 45.314202,
       "lon": 10.822709,
       "city": "",
@@ -6298,7 +6297,7 @@
     },
     {
       "name": "San Bonifacio",
-      "brand": "",
+      "brand": "San Bonifacio",
       "lat": 45.40735,
       "lon": 11.26475,
       "city": "",
@@ -6324,7 +6323,7 @@
     },
     {
       "name": "Zimella",
-      "brand": "",
+      "brand": "Metano Zimella",
       "lat": 45.337959,
       "lon": 11.375494,
       "city": "",
@@ -6358,7 +6357,7 @@
     },
     {
       "name": "Lonigo",
-      "brand": "",
+      "brand": "Eni",
       "lat": 45.382335,
       "lon": 11.379243,
       "city": "",
@@ -6395,7 +6394,7 @@
     },
     {
       "name": "Lonigo",
-      "brand": "",
+      "brand": "Loro",
       "lat": 45.416247,
       "lon": 11.3796,
       "city": "",
@@ -6432,7 +6431,7 @@
     },
     {
       "name": "Limena",
-      "brand": "",
+      "brand": "Limena",
       "lat": 45.449439,
       "lon": 11.844036,
       "city": "",
@@ -6473,7 +6472,7 @@
     },
     {
       "name": "Limena",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 45.447753,
       "lon": 11.84411,
       "city": "",
@@ -6510,7 +6509,7 @@
     },
     {
       "name": "Nogara",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.191229,
       "lon": 11.052536,
       "city": "",
@@ -6544,7 +6543,7 @@
     },
     {
       "name": "Casaleone",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.19283,
       "lon": 11.18815,
       "city": "",
@@ -6575,7 +6574,7 @@
     },
     {
       "name": "Legnago",
-      "brand": "",
+      "brand": "Station Orogas Service",
       "lat": 45.20201,
       "lon": 11.25565,
       "city": "",
@@ -6612,7 +6611,7 @@
     },
     {
       "name": "Legnago",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.18601,
       "lon": 11.28075,
       "city": "",
@@ -6643,7 +6642,7 @@
     },
     {
       "name": "Roncoferraro",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 45.15238,
       "lon": 10.91538,
       "city": "",
@@ -6680,7 +6679,7 @@
     },
     {
       "name": "Mantova",
-      "brand": "",
+      "brand": "Mantova",
       "lat": 45.157001,
       "lon": 10.842001,
       "city": "",
@@ -6714,7 +6713,7 @@
     },
     {
       "name": "Mantova",
-      "brand": "",
+      "brand": "Bertelli Carburanti - I.B.M. di Bosc",
       "lat": 45.14957,
       "lon": 10.84264,
       "city": "",
@@ -6751,7 +6750,7 @@
     },
     {
       "name": "Bagnolo San Vito",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 45.090033,
       "lon": 10.857003,
       "city": "",
@@ -6788,7 +6787,7 @@
     },
     {
       "name": "Mantova",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.163115,
       "lon": 10.812561,
       "city": "",
@@ -6822,7 +6821,7 @@
     },
     {
       "name": "Mantova",
-      "brand": "",
+      "brand": "Carburanti Bianchi",
       "lat": 45.1747,
       "lon": 10.80887,
       "city": "",
@@ -6853,7 +6852,7 @@
     },
     {
       "name": "Borgo Virgilio",
-      "brand": "",
+      "brand": "Borgo Virgilio",
       "lat": 45.109613,
       "lon": 10.780975,
       "city": "",
@@ -6884,7 +6883,7 @@
     },
     {
       "name": "Borgo Virgilio",
-      "brand": "",
+      "brand": "Borgo Virgilio",
       "lat": 45.109631,
       "lon": 10.781349,
       "city": "",
@@ -6913,7 +6912,7 @@
     },
     {
       "name": "Curtatone",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.119318,
       "lon": 10.772845,
       "city": "",
@@ -6942,7 +6941,7 @@
     },
     {
       "name": "Megliadino San Fidenzio",
-      "brand": "",
+      "brand": "AF Petroli",
       "lat": 45.225232,
       "lon": 11.523449,
       "city": "",
@@ -6979,7 +6978,6 @@
     },
     {
       "name": "Motteggiana",
-      "brand": "",
       "lat": 45.035001,
       "lon": 10.744521,
       "city": "",
@@ -7016,7 +7014,7 @@
     },
     {
       "name": "Noventa Vicentina",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.285016,
       "lon": 11.529852,
       "city": "",
@@ -7054,7 +7052,7 @@
     },
     {
       "name": "Campiglia dei Berici",
-      "brand": "",
+      "brand": "Frenic Service",
       "lat": 45.336117,
       "lon": 11.564576,
       "city": "",
@@ -7091,7 +7089,7 @@
     },
     {
       "name": "Este",
-      "brand": "",
+      "brand": "Este Carburanti",
       "lat": 45.246106,
       "lon": 11.642589,
       "city": "",
@@ -7128,7 +7126,7 @@
     },
     {
       "name": "Cervarese Santa Croce",
-      "brand": "",
+      "brand": "Zuin Service Station",
       "lat": 45.389048,
       "lon": 11.708206,
       "city": "",
@@ -7165,7 +7163,7 @@
     },
     {
       "name": "Due Carrare",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.315764,
       "lon": 11.825798,
       "city": "",
@@ -7203,7 +7201,7 @@
     },
     {
       "name": "Dolo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.442001,
       "lon": 12.0512,
       "city": "",
@@ -7241,7 +7239,7 @@
     },
     {
       "name": "Dolo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.4422,
       "lon": 12.0569,
       "city": "",
@@ -7275,7 +7273,7 @@
     },
     {
       "name": "Melara",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 45.076434,
       "lon": 11.210651,
       "city": "",
@@ -7312,7 +7310,6 @@
     },
     {
       "name": "Revere",
-      "brand": "",
       "lat": 45.043213,
       "lon": 11.127057,
       "city": "",
@@ -7349,7 +7346,7 @@
     },
     {
       "name": "Castelnovo Bariano",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.036303,
       "lon": 11.291001,
       "city": "",
@@ -7380,7 +7377,7 @@
     },
     {
       "name": "Villa Bartolomea",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.139289,
       "lon": 11.359063,
       "city": "",
@@ -7414,7 +7411,7 @@
     },
     {
       "name": "San Benedetto Po",
-      "brand": "",
+      "brand": "Ego",
       "lat": 45.050166,
       "lon": 10.929926,
       "city": "",
@@ -7448,7 +7445,7 @@
     },
     {
       "name": "Badia Polesine",
-      "brand": "",
+      "brand": "Zorzan Carburanti Srl",
       "lat": 45.09165,
       "lon": 11.50885,
       "city": "",
@@ -7485,7 +7482,7 @@
     },
     {
       "name": "Pegognaga",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.987001,
       "lon": 10.8395,
       "city": "",
@@ -7522,7 +7519,7 @@
     },
     {
       "name": "Reggiolo",
-      "brand": "",
+      "brand": "Sia fuel",
       "lat": 44.920593,
       "lon": 10.832253,
       "city": "",
@@ -7556,7 +7553,7 @@
     },
     {
       "name": "Suzzara",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 44.985214,
       "lon": 10.770696,
       "city": "",
@@ -7593,7 +7590,7 @@
     },
     {
       "name": "Este",
-      "brand": "",
+      "brand": "Este",
       "lat": 45.2234,
       "lon": 11.6525,
       "city": "",
@@ -7627,7 +7624,7 @@
     },
     {
       "name": "Guastalla",
-      "brand": "",
+      "brand": "Metano",
       "lat": 44.898998,
       "lon": 10.674,
       "city": "",
@@ -7664,7 +7661,7 @@
     },
     {
       "name": "Monselice",
-      "brand": "",
+      "brand": "Euganea Metano",
       "lat": 45.22626,
       "lon": 11.71918,
       "city": "",
@@ -7698,7 +7695,7 @@
     },
     {
       "name": "Monselice",
-      "brand": "",
+      "brand": "Vega",
       "lat": 45.24502,
       "lon": 11.7595,
       "city": "",
@@ -7735,7 +7732,7 @@
     },
     {
       "name": "Viadana",
-      "brand": "",
+      "brand": "Viadana",
       "lat": 44.93922,
       "lon": 10.534025,
       "city": "",
@@ -7766,7 +7763,6 @@
     },
     {
       "name": "Parma",
-      "brand": "",
       "lat": 44.827654,
       "lon": 10.378447,
       "city": "",
@@ -7807,7 +7803,7 @@
     },
     {
       "name": "Parma",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.825824,
       "lon": 10.380003,
       "city": "",
@@ -7845,7 +7841,7 @@
     },
     {
       "name": "Poggio Rusco",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 44.967068,
       "lon": 11.106338,
       "city": "",
@@ -7874,7 +7870,7 @@
     },
     {
       "name": "Bondeno",
-      "brand": "",
+      "brand": "Reno Gas Energy Srl",
       "lat": 44.900516,
       "lon": 11.404789,
       "city": "",
@@ -7911,7 +7907,7 @@
     },
     {
       "name": "Mirandola",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.895206,
       "lon": 11.043273,
       "city": "",
@@ -7948,7 +7944,7 @@
     },
     {
       "name": "Medolla",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.85482,
       "lon": 11.062325,
       "city": "",
@@ -7982,7 +7978,7 @@
     },
     {
       "name": "Mirandola",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 44.863139,
       "lon": 11.048693,
       "city": "",
@@ -8019,7 +8015,7 @@
     },
     {
       "name": "Cavezzo",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 44.826945,
       "lon": 11.036664,
       "city": "",
@@ -8053,7 +8049,6 @@
     },
     {
       "name": "Carpi",
-      "brand": "",
       "lat": 44.842847,
       "lon": 10.8974,
       "city": "",
@@ -8082,7 +8077,7 @@
       "googleName": "IP Gpl e Metano",
       "googleMatchM": 19.7,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 1,
+      "priceAgeDays": 2,
       "hasPetrol": true,
       "petrolPrice": "1.839 €/L",
       "petrolSelf": true,
@@ -8090,7 +8085,7 @@
     },
     {
       "name": "Carpi",
-      "brand": "",
+      "brand": "AB Metano",
       "lat": 44.805165,
       "lon": 10.878465,
       "city": "",
@@ -8124,7 +8119,7 @@
     },
     {
       "name": "Carpi",
-      "brand": "",
+      "brand": "Eni",
       "lat": 44.791427,
       "lon": 10.864131,
       "city": "",
@@ -8161,7 +8156,7 @@
     },
     {
       "name": "Lendinara",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 45.085236,
       "lon": 11.60848,
       "city": "",
@@ -8195,7 +8190,7 @@
     },
     {
       "name": "Villanova del Ghebbo",
-      "brand": "",
+      "brand": "Arcobaleno Group",
       "lat": 45.074295,
       "lon": 11.654394,
       "city": "",
@@ -8232,7 +8227,7 @@
     },
     {
       "name": "Novellara",
-      "brand": "",
+      "brand": "COIL",
       "lat": 44.850091,
       "lon": 10.742915,
       "city": "",
@@ -8266,7 +8261,7 @@
     },
     {
       "name": "Bosaro",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.98407,
       "lon": 11.76083,
       "city": "",
@@ -8300,7 +8295,7 @@
     },
     {
       "name": "Correggio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.764111,
       "lon": 10.756281,
       "city": "",
@@ -8334,7 +8329,7 @@
     },
     {
       "name": "Rovigo",
-      "brand": "",
+      "brand": "Rovigo",
       "lat": 45.076675,
       "lon": 11.768107,
       "city": "",
@@ -8365,7 +8360,7 @@
     },
     {
       "name": "Rovigo",
-      "brand": "",
+      "brand": "Dall Aglio",
       "lat": 45.057294,
       "lon": 11.789903,
       "city": "",
@@ -8399,7 +8394,7 @@
     },
     {
       "name": "Rovigo",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.09829,
       "lon": 11.7857,
       "city": "",
@@ -8433,7 +8428,7 @@
     },
     {
       "name": "Bagnolo in Piano",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.770488,
       "lon": 10.666334,
       "city": "",
@@ -8468,7 +8463,7 @@
     },
     {
       "name": "Rovigo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.09284,
       "lon": 11.82717,
       "city": "",
@@ -8502,7 +8497,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.719986,
       "lon": 10.642785,
       "city": "",
@@ -8531,7 +8526,7 @@
       "googleName": "Service station \"Ego\"",
       "googleMatchM": 11.1,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 1,
+      "priceAgeDays": 2,
       "hasPetrol": true,
       "petrolPrice": "1.859 €/L",
       "petrolSelf": true,
@@ -8539,7 +8534,7 @@
     },
     {
       "name": "San Martino di Venezze",
-      "brand": "",
+      "brand": "Agip",
       "lat": 45.113205,
       "lon": 11.857677,
       "city": "",
@@ -8573,7 +8568,7 @@
     },
     {
       "name": "Villadose",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 45.06962,
       "lon": 11.88758,
       "city": "",
@@ -8607,7 +8602,7 @@
     },
     {
       "name": "San Martino di Venezze",
-      "brand": "",
+      "brand": "Sia Fuel San Martino di Venezze",
       "lat": 45.118099,
       "lon": 11.873529,
       "city": "",
@@ -8644,7 +8639,7 @@
     },
     {
       "name": "Finale Emilia",
-      "brand": "",
+      "brand": "Viviana Energy Srl METANO auto",
       "lat": 44.837485,
       "lon": 11.276891,
       "city": "",
@@ -8678,7 +8673,6 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
       "lat": 44.800135,
       "lon": 11.57415,
       "city": "",
@@ -8715,7 +8709,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 44.841463,
       "lon": 11.584644,
       "city": "",
@@ -8752,7 +8746,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 44.87884,
       "lon": 11.569607,
       "city": "",
@@ -8790,7 +8784,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 44.8801,
       "lon": 11.5705,
       "city": "",
@@ -8831,7 +8825,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "Ferrara",
       "lat": 44.848751,
       "lon": 11.596546,
       "city": "",
@@ -8861,7 +8855,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.812175,
       "lon": 11.632563,
       "city": "",
@@ -8899,7 +8893,7 @@
     },
     {
       "name": "Occhiobello",
-      "brand": "",
+      "brand": "AF Petroli",
       "lat": 44.911001,
       "lon": 11.603001,
       "city": "",
@@ -8936,7 +8930,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "HAM",
       "lat": 44.844133,
       "lon": 11.651222,
       "city": "",
@@ -8973,7 +8967,7 @@
     },
     {
       "name": "Carpi",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.761127,
       "lon": 10.874388,
       "city": "",
@@ -9007,7 +9001,7 @@
     },
     {
       "name": "Copparo",
-      "brand": "",
+      "brand": "Metano Copparo",
       "lat": 44.883779,
       "lon": 11.817254,
       "city": "",
@@ -9041,7 +9035,6 @@
     },
     {
       "name": "Jolanda di Savoia",
-      "brand": "",
       "lat": 44.815611,
       "lon": 11.924057,
       "city": "",
@@ -9078,7 +9071,7 @@
     },
     {
       "name": "Cento",
-      "brand": "",
+      "brand": "Cento",
       "lat": 44.744888,
       "lon": 11.297324,
       "city": "",
@@ -9104,7 +9097,7 @@
     },
     {
       "name": "Cento",
-      "brand": "",
+      "brand": "Fuels Vecchietti Srl - Station LPG M",
       "lat": 44.75185,
       "lon": 11.30209,
       "city": "",
@@ -9141,7 +9134,7 @@
     },
     {
       "name": "Cento",
-      "brand": "",
+      "brand": "Reno Gas Energy Srl",
       "lat": 44.723924,
       "lon": 11.259435,
       "city": "",
@@ -9170,7 +9163,7 @@
     },
     {
       "name": "Poggio Renatico",
-      "brand": "",
+      "brand": "Delta Energy Poggio Renatico",
       "lat": 44.772994,
       "lon": 11.480669,
       "city": "",
@@ -9208,7 +9201,7 @@
     },
     {
       "name": "Crevalcore",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 44.7304,
       "lon": 11.1215,
       "city": "",
@@ -9245,7 +9238,7 @@
     },
     {
       "name": "Ferrara",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.741507,
       "lon": 11.570083,
       "city": "",
@@ -9276,7 +9269,7 @@
     },
     {
       "name": "Bomporto",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.736904,
       "lon": 11.037992,
       "city": "",
@@ -9310,7 +9303,7 @@
     },
     {
       "name": "Campogalliano",
-      "brand": "",
+      "brand": "Eni",
       "lat": 44.702099,
       "lon": 10.848786,
       "city": "",
@@ -9347,7 +9340,7 @@
     },
     {
       "name": "Campogalliano",
-      "brand": "",
+      "brand": "Eni",
       "lat": 44.7028,
       "lon": 10.8473,
       "city": "",
@@ -9388,7 +9381,7 @@
     },
     {
       "name": "Correggio",
-      "brand": "",
+      "brand": "Punto Petroli",
       "lat": 44.727091,
       "lon": 10.76411,
       "city": "",
@@ -9417,7 +9410,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Metano Stazione Di Servizio",
       "lat": 44.683169,
       "lon": 10.666179,
       "city": "",
@@ -9454,7 +9447,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.706518,
       "lon": 10.658851,
       "city": "",
@@ -9488,7 +9481,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.671606,
       "lon": 10.660178,
       "city": "",
@@ -9522,7 +9515,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.691752,
       "lon": 10.615901,
       "city": "",
@@ -9559,7 +9552,7 @@
     },
     {
       "name": "San Pietro in Casale",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.701348,
       "lon": 11.426596,
       "city": "",
@@ -9593,7 +9586,7 @@
     },
     {
       "name": "San Giovanni in Persiceto",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 44.657205,
       "lon": 11.178949,
       "city": "",
@@ -9630,7 +9623,7 @@
     },
     {
       "name": "San Giovanni in Persiceto",
-      "brand": "",
+      "brand": "Viviana Energy Srl",
       "lat": 44.647579,
       "lon": 11.164823,
       "city": "",
@@ -9664,7 +9657,7 @@
     },
     {
       "name": "Sant'Agata Bolognese",
-      "brand": "",
+      "brand": "Enercoop",
       "lat": 44.652378,
       "lon": 11.147525,
       "city": "",
@@ -9701,7 +9694,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "MG24 Modena",
       "lat": 44.629785,
       "lon": 10.96424,
       "city": "",
@@ -9738,7 +9731,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "EnerFuel",
       "lat": 44.654143,
       "lon": 10.957193,
       "city": "",
@@ -9775,7 +9768,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 44.681873,
       "lon": 10.937509,
       "city": "",
@@ -9812,7 +9805,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.656141,
       "lon": 10.934172,
       "city": "",
@@ -9846,7 +9839,7 @@
     },
     {
       "name": "Voghiera",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 44.728733,
       "lon": 11.708839,
       "city": "",
@@ -9883,7 +9876,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.664663,
       "lon": 10.88944,
       "city": "",
@@ -9917,7 +9910,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "Modena",
       "lat": 44.646852,
       "lon": 10.887437,
       "city": "",
@@ -9943,7 +9936,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "COIL",
       "lat": 44.65696,
       "lon": 10.88148,
       "city": "",
@@ -9977,7 +9970,7 @@
     },
     {
       "name": "Modena",
-      "brand": "",
+      "brand": "Distributore metano",
       "lat": 44.616158,
       "lon": 10.883379,
       "city": "",
@@ -10014,7 +10007,7 @@
     },
     {
       "name": "Portomaggiore",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.708744,
       "lon": 11.784445,
       "city": "",
@@ -10048,7 +10041,7 @@
     },
     {
       "name": "Reggio Emilia",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.659264,
       "lon": 10.742933,
       "city": "",
@@ -10085,7 +10078,7 @@
     },
     {
       "name": "Bentivoglio",
-      "brand": "",
+      "brand": "Carburanti Vecchietti",
       "lat": 44.614684,
       "lon": 11.369556,
       "city": "",
@@ -10122,7 +10115,7 @@
     },
     {
       "name": "San Giorgio di Piano",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 44.632291,
       "lon": 11.370604,
       "city": "",
@@ -10159,7 +10152,7 @@
     },
     {
       "name": "Bentivoglio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.619915,
       "lon": 11.376072,
       "city": "",
@@ -10193,7 +10186,7 @@
     },
     {
       "name": "Calderara di Reno",
-      "brand": "",
+      "brand": "Benzinaio",
       "lat": 44.591842,
       "lon": 11.277158,
       "city": "",
@@ -10227,7 +10220,7 @@
     },
     {
       "name": "San Giovanni in Persiceto",
-      "brand": "",
+      "brand": "Eni",
       "lat": 44.623771,
       "lon": 11.227719,
       "city": "",
@@ -10264,7 +10257,7 @@
     },
     {
       "name": "San Giovanni in Persiceto",
-      "brand": "",
+      "brand": "A.F. Petroli Spa",
       "lat": 44.61912,
       "lon": 11.2028,
       "city": "",
@@ -10301,7 +10294,7 @@
     },
     {
       "name": "Malalbergo",
-      "brand": "",
+      "brand": "Benzina Diesel Metano",
       "lat": 44.634659,
       "lon": 11.463954,
       "city": "",
@@ -10338,7 +10331,7 @@
     },
     {
       "name": "Castelfranco Emilia",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.585651,
       "lon": 11.080757,
       "city": "",
@@ -10376,7 +10369,7 @@
     },
     {
       "name": "Argenta",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.662355,
       "lon": 11.643516,
       "city": "",
@@ -10406,7 +10399,6 @@
     },
     {
       "name": "Modena",
-      "brand": "",
       "lat": 44.606348,
       "lon": 10.854146,
       "city": "",
@@ -10443,7 +10435,6 @@
     },
     {
       "name": "Formigine",
-      "brand": "",
       "lat": 44.57038,
       "lon": 10.826748,
       "city": "",
@@ -10477,7 +10468,7 @@
     },
     {
       "name": "Sassuolo",
-      "brand": "",
+      "brand": "Sassuolo",
       "lat": 44.559626,
       "lon": 10.801902,
       "city": "",
@@ -10514,7 +10505,7 @@
     },
     {
       "name": "Sassuolo",
-      "brand": "",
+      "brand": "Metano",
       "lat": 44.584967,
       "lon": 10.789936,
       "city": "",
@@ -10551,7 +10542,7 @@
     },
     {
       "name": "Casalgrande",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 44.602136,
       "lon": 10.778166,
       "city": "",
@@ -10585,7 +10576,7 @@
     },
     {
       "name": "Casalgrande",
-      "brand": "",
+      "brand": "Eurogas Energia",
       "lat": 44.55114,
       "lon": 10.76875,
       "city": "",
@@ -10622,7 +10613,7 @@
     },
     {
       "name": "Casalgrande",
-      "brand": "",
+      "brand": "Ego",
       "lat": 44.577477,
       "lon": 10.744316,
       "city": "",
@@ -10659,7 +10650,7 @@
     },
     {
       "name": "Scandiano",
-      "brand": "",
+      "brand": "Gima Gas",
       "lat": 44.590755,
       "lon": 10.716579,
       "city": "",
@@ -10696,7 +10687,7 @@
     },
     {
       "name": "Castel Maggiore",
-      "brand": "",
+      "brand": "Enercoop",
       "lat": 44.566194,
       "lon": 11.355012,
       "city": "",
@@ -10733,7 +10724,7 @@
     },
     {
       "name": "Castel Maggiore",
-      "brand": "",
+      "brand": "Metano",
       "lat": 44.568173,
       "lon": 11.360039,
       "city": "",
@@ -10770,7 +10761,7 @@
     },
     {
       "name": "Castel Maggiore",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.567834,
       "lon": 11.392879,
       "city": "",
@@ -10804,7 +10795,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.52507,
       "lon": 11.25506,
       "city": "",
@@ -10838,7 +10829,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.528758,
       "lon": 11.241693,
       "city": "",
@@ -10875,7 +10866,7 @@
     },
     {
       "name": "Granarolo dell Emilia",
-      "brand": "",
+      "brand": "CarburantiVecchietti",
       "lat": 44.589024,
       "lon": 11.431215,
       "city": "",
@@ -10909,7 +10900,7 @@
     },
     {
       "name": "Valsamoggia",
-      "brand": "",
+      "brand": "Vega",
       "lat": 44.533477,
       "lon": 11.18222,
       "city": "",
@@ -10946,7 +10937,7 @@
     },
     {
       "name": "Valsamoggia",
-      "brand": "",
+      "brand": "Metano Crespellano",
       "lat": 44.508432,
       "lon": 11.104414,
       "city": "",
@@ -10980,7 +10971,6 @@
     },
     {
       "name": "Valsamoggia",
-      "brand": "",
       "lat": 44.5061,
       "lon": 11.098533,
       "city": "",
@@ -11017,7 +11007,7 @@
     },
     {
       "name": "Spilamberto",
-      "brand": "",
+      "brand": "Spilamberto",
       "lat": 44.51515,
       "lon": 11.0219,
       "city": "",
@@ -11043,7 +11033,7 @@
     },
     {
       "name": "Spilamberto",
-      "brand": "",
+      "brand": "Metano Spilamberto Srl",
       "lat": 44.540589,
       "lon": 11.011765,
       "city": "",
@@ -11080,7 +11070,7 @@
     },
     {
       "name": "Spilamberto",
-      "brand": "",
+      "brand": "LNG SOL Card - Spilamberto",
       "lat": 44.544961,
       "lon": 11.010434,
       "city": "",
@@ -11117,7 +11107,7 @@
     },
     {
       "name": "Maranello",
-      "brand": "",
+      "brand": "Metano Maranello H24",
       "lat": 44.531033,
       "lon": 10.89301,
       "city": "",
@@ -11154,7 +11144,7 @@
     },
     {
       "name": "Maranello",
-      "brand": "",
+      "brand": "Metano Maranello H24",
       "lat": 44.530998,
       "lon": 10.8929,
       "city": "",
@@ -11191,7 +11181,7 @@
     },
     {
       "name": "Maranello",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.531568,
       "lon": 10.888682,
       "city": "",
@@ -11225,7 +11215,7 @@
     },
     {
       "name": "Fiorano Modense",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.5494,
       "lon": 10.8315,
       "city": "",
@@ -11262,7 +11252,7 @@
     },
     {
       "name": "Fiorano Modense",
-      "brand": "",
+      "brand": "RAN",
       "lat": 44.54353,
       "lon": 10.80715,
       "city": "",
@@ -11296,7 +11286,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Metano via Stalingrado (BO)",
       "lat": 44.51967,
       "lon": 11.363001,
       "city": "",
@@ -11333,7 +11323,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "CONAD",
       "lat": 44.497976,
       "lon": 11.392515,
       "city": "",
@@ -11370,7 +11360,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Metano - BO1",
       "lat": 44.49453,
       "lon": 11.40051,
       "city": "",
@@ -11404,7 +11394,6 @@
     },
     {
       "name": "Pianoro",
-      "brand": "",
       "lat": 44.44025,
       "lon": 11.352341,
       "city": "",
@@ -11441,7 +11430,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Bologna",
       "lat": 44.492182,
       "lon": 11.262693,
       "city": "",
@@ -11478,7 +11467,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.491914,
       "lon": 11.26117,
       "city": "",
@@ -11512,7 +11501,7 @@
     },
     {
       "name": "Castenaso",
-      "brand": "",
+      "brand": "Enercoop",
       "lat": 44.489044,
       "lon": 11.421037,
       "city": "",
@@ -11544,7 +11533,7 @@
     },
     {
       "name": "San Lazzaro di Savena",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.470005,
       "lon": 11.41872,
       "city": "",
@@ -11578,7 +11567,7 @@
     },
     {
       "name": "Castenaso",
-      "brand": "",
+      "brand": "Enercoop",
       "lat": 44.488599,
       "lon": 11.422663,
       "city": "",
@@ -11615,7 +11604,7 @@
     },
     {
       "name": "Bologna",
-      "brand": "",
+      "brand": "Shell",
       "lat": 44.515646,
       "lon": 11.265405,
       "city": "",
@@ -11652,7 +11641,7 @@
     },
     {
       "name": "Casalecchio di Reno",
-      "brand": "",
+      "brand": "Sassomet",
       "lat": 44.491759,
       "lon": 11.255085,
       "city": "",
@@ -11689,7 +11678,7 @@
     },
     {
       "name": "Castenaso",
-      "brand": "",
+      "brand": "Natali Gino S.R.L.",
       "lat": 44.522004,
       "lon": 11.426295,
       "city": "",
@@ -11726,7 +11715,7 @@
     },
     {
       "name": "San Lazzaro di Savena",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.469001,
       "lon": 11.4773,
       "city": "",
@@ -11760,7 +11749,7 @@
     },
     {
       "name": "Monte San Pietro",
-      "brand": "",
+      "brand": "Bertelli Carburanti - Bea di Baruffa",
       "lat": 44.464271,
       "lon": 11.19839,
       "city": "",
@@ -11797,7 +11786,7 @@
     },
     {
       "name": "Castenaso",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 44.501165,
       "lon": 11.490036,
       "city": "",
@@ -11831,7 +11820,7 @@
     },
     {
       "name": "Sasso Marconi",
-      "brand": "",
+      "brand": "Mascagni Energy",
       "lat": 44.38118,
       "lon": 11.234024,
       "city": "",
@@ -11868,7 +11857,7 @@
     },
     {
       "name": "Porretta Terme",
-      "brand": "",
+      "brand": "Metano e GPL Porretta Terme",
       "lat": 44.168643,
       "lon": 10.975555,
       "city": "",
@@ -11905,7 +11894,7 @@
     },
     {
       "name": "Castel San Pietro Terme",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 44.409284,
       "lon": 11.571955,
       "city": "",
@@ -11942,7 +11931,6 @@
     },
     {
       "name": "Castel San Pietro Terme",
-      "brand": "",
       "lat": 44.429992,
       "lon": 11.598904,
       "city": "",
@@ -11983,7 +11971,7 @@
     },
     {
       "name": "Castel San Pietro Terme",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.419172,
       "lon": 11.542969,
       "city": "",
@@ -12017,7 +12005,7 @@
     },
     {
       "name": "Medicina",
-      "brand": "",
+      "brand": "Net (Stazione di servizio - con meta",
       "lat": 44.481421,
       "lon": 11.628148,
       "city": "",
@@ -12054,7 +12042,7 @@
     },
     {
       "name": "Imola",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.340671,
       "lon": 11.685815,
       "city": "",
@@ -12088,7 +12076,7 @@
     },
     {
       "name": "Budrio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.513344,
       "lon": 11.515951,
       "city": "",
@@ -12125,7 +12113,7 @@
     },
     {
       "name": "Molinella",
-      "brand": "",
+      "brand": "Costantin",
       "lat": 44.61268,
       "lon": 11.637618,
       "city": "",
@@ -12162,7 +12150,7 @@
     },
     {
       "name": "Molinella",
-      "brand": "",
+      "brand": "STAZIONE CARBURANTI COOP RENO",
       "lat": 44.616003,
       "lon": 11.659617,
       "city": "",
@@ -12199,7 +12187,7 @@
     },
     {
       "name": "Molinella",
-      "brand": "",
+      "brand": "La Palazzina S.R.L.",
       "lat": 44.631418,
       "lon": 11.671154,
       "city": "",
@@ -12233,7 +12221,7 @@
     },
     {
       "name": "Argenta",
-      "brand": "",
+      "brand": "Futura Edi Centrale Metano Consandol",
       "lat": 44.649663,
       "lon": 11.785819,
       "city": "",
@@ -12267,7 +12255,7 @@
     },
     {
       "name": "Firenzuola",
-      "brand": "",
+      "brand": "Stazione Di Servizio - Metano",
       "lat": 44.1632,
       "lon": 11.3317,
       "city": "",
@@ -12301,7 +12289,7 @@
     },
     {
       "name": "Ostellato",
-      "brand": "",
+      "brand": "Metano di Sapra group srls",
       "lat": 44.747253,
       "lon": 11.961578,
       "city": "",
@@ -12335,7 +12323,7 @@
     },
     {
       "name": "Scarperia e San Piero",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 43.963419,
       "lon": 11.33885,
       "city": "",
@@ -12372,7 +12360,7 @@
     },
     {
       "name": "Scarperia e San Piero",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.962037,
       "lon": 11.306604,
       "city": "",
@@ -12406,7 +12394,7 @@
     },
     {
       "name": "Barberino di Mugello",
-      "brand": "",
+      "brand": "CPM",
       "lat": 43.989332,
       "lon": 11.228443,
       "city": "",
@@ -12443,7 +12431,7 @@
     },
     {
       "name": "Sesto Fiorentino",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.819613,
       "lon": 11.173148,
       "city": "",
@@ -12481,7 +12469,7 @@
     },
     {
       "name": "Sesto Fiorentino",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.818417,
       "lon": 11.172982,
       "city": "",
@@ -12519,7 +12507,7 @@
     },
     {
       "name": "Castel Bolognese",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.312117,
       "lon": 11.820165,
       "city": "",
@@ -12556,7 +12544,7 @@
     },
     {
       "name": "Faenza",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.296299,
       "lon": 11.8582,
       "city": "",
@@ -12587,7 +12575,7 @@
     },
     {
       "name": "Faenza",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.295026,
       "lon": 11.859251,
       "city": "",
@@ -12624,7 +12612,7 @@
     },
     {
       "name": "Castel Bolognese",
-      "brand": "",
+      "brand": "Acton1Q",
       "lat": 44.330571,
       "lon": 11.77326,
       "city": "",
@@ -12661,7 +12649,6 @@
     },
     {
       "name": "Faenza",
-      "brand": "",
       "lat": 44.319215,
       "lon": 11.895223,
       "city": "",
@@ -12698,7 +12685,7 @@
     },
     {
       "name": "Faenza",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.31832,
       "lon": 11.902648,
       "city": "",
@@ -12732,7 +12719,7 @@
     },
     {
       "name": "Riolo Terme",
-      "brand": "",
+      "brand": "Riolo Terme",
       "lat": 44.27628,
       "lon": 11.740231,
       "city": "",
@@ -12769,7 +12756,7 @@
     },
     {
       "name": "Faenza",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 44.365377,
       "lon": 11.936422,
       "city": "",
@@ -12806,7 +12793,7 @@
     },
     {
       "name": "Imola",
-      "brand": "",
+      "brand": "Imola",
       "lat": 44.362317,
       "lon": 11.725025,
       "city": "",
@@ -12843,7 +12830,7 @@
     },
     {
       "name": "Imola",
-      "brand": "",
+      "brand": "Imola",
       "lat": 44.374462,
       "lon": 11.734926,
       "city": "",
@@ -12877,7 +12864,7 @@
     },
     {
       "name": "Imola",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 44.41635,
       "lon": 11.76515,
       "city": "",
@@ -12914,7 +12901,7 @@
     },
     {
       "name": "Lugo",
-      "brand": "",
+      "brand": "AVIA",
       "lat": 44.432504,
       "lon": 11.900608,
       "city": "",
@@ -12951,7 +12938,7 @@
     },
     {
       "name": "Lugo",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 44.41956,
       "lon": 11.935813,
       "city": "",
@@ -12988,7 +12975,7 @@
     },
     {
       "name": "Lugo",
-      "brand": "",
+      "brand": "Vega",
       "lat": 44.455228,
       "lon": 11.884486,
       "city": "",
@@ -13025,7 +13012,7 @@
     },
     {
       "name": "Bagnacavallo",
-      "brand": "",
+      "brand": "Bagnacavallo",
       "lat": 44.490862,
       "lon": 12.041079,
       "city": "",
@@ -13051,7 +13038,7 @@
     },
     {
       "name": "Argenta",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.574123,
       "lon": 12.100656,
       "city": "",
@@ -13082,7 +13069,7 @@
     },
     {
       "name": "Comacchio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.711649,
       "lon": 12.220571,
       "city": "",
@@ -13116,7 +13103,6 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
       "lat": 44.23423,
       "lon": 12.08139,
       "city": "",
@@ -13153,7 +13139,6 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
       "lat": 44.215519,
       "lon": 12.080891,
       "city": "",
@@ -13190,7 +13175,7 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
+      "brand": "Zannoni",
       "lat": 44.25559,
       "lon": 12.096001,
       "city": "",
@@ -13221,7 +13206,7 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.197345,
       "lon": 12.098397,
       "city": "",
@@ -13258,7 +13243,7 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.235254,
       "lon": 12.020281,
       "city": "",
@@ -13289,7 +13274,7 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
+      "brand": "Forlì",
       "lat": 44.231586,
       "lon": 12.017424,
       "city": "",
@@ -13323,7 +13308,7 @@
     },
     {
       "name": "Forlì",
-      "brand": "",
+      "brand": "Zannoni",
       "lat": 44.165,
       "lon": 12.0745,
       "city": "",
@@ -13357,7 +13342,7 @@
     },
     {
       "name": "Bertinoro",
-      "brand": "",
+      "brand": "Bevano snc di Cavallucci Maurizio e",
       "lat": 44.217986,
       "lon": 12.176638,
       "city": "",
@@ -13391,7 +13376,7 @@
     },
     {
       "name": "Russi",
-      "brand": "",
+      "brand": "Russi",
       "lat": 44.38481,
       "lon": 12.04131,
       "city": "",
@@ -13425,7 +13410,7 @@
     },
     {
       "name": "Russi",
-      "brand": "",
+      "brand": "Novelli Loretta",
       "lat": 44.401922,
       "lon": 12.046953,
       "city": "",
@@ -13466,7 +13451,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.386693,
       "lon": 12.195721,
       "city": "",
@@ -13500,7 +13485,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Eni",
       "lat": 44.407315,
       "lon": 12.175429,
       "city": "",
@@ -13537,7 +13522,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.423673,
       "lon": 12.164906,
       "city": "",
@@ -13571,7 +13556,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "TAP RAVENNA",
       "lat": 44.407452,
       "lon": 12.226911,
       "city": "",
@@ -13608,7 +13593,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Ravenna",
       "lat": 44.416066,
       "lon": 12.233082,
       "city": "",
@@ -13639,7 +13624,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.445271,
       "lon": 12.210037,
       "city": "",
@@ -13673,7 +13658,7 @@
     },
     {
       "name": "Gambettola",
-      "brand": "",
+      "brand": "Metanopoli - Colonnina Metano",
       "lat": 44.114467,
       "lon": 12.354082,
       "city": "",
@@ -13707,7 +13692,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "Metanauto Savio s.n.c.",
       "lat": 44.166996,
       "lon": 12.278272,
       "city": "",
@@ -13741,7 +13726,7 @@
     },
     {
       "name": "Gatteo",
-      "brand": "",
+      "brand": "GEP Carburanti",
       "lat": 44.149836,
       "lon": 12.40288,
       "city": "",
@@ -13778,7 +13763,7 @@
     },
     {
       "name": "Savignano sul Rubicone",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.091891,
       "lon": 12.375643,
       "city": "",
@@ -13815,7 +13800,6 @@
     },
     {
       "name": "Savignano sul Rubicone",
-      "brand": "",
       "lat": 44.116235,
       "lon": 12.40837,
       "city": "",
@@ -13856,7 +13840,7 @@
     },
     {
       "name": "Cesenatico",
-      "brand": "",
+      "brand": "Cesenatico",
       "lat": 44.201985,
       "lon": 12.388986,
       "city": "",
@@ -13890,7 +13874,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "Acton1Q",
       "lat": 44.156317,
       "lon": 12.221763,
       "city": "",
@@ -13927,7 +13911,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "Acton1Q",
       "lat": 44.172523,
       "lon": 12.227242,
       "city": "",
@@ -13964,7 +13948,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "Metanauto • Del Savio S.n.c.",
       "lat": 44.159973,
       "lon": 12.220868,
       "city": "",
@@ -13998,7 +13982,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "Enercoop",
       "lat": 44.174049,
       "lon": 12.224432,
       "city": "",
@@ -14035,7 +14019,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.111488,
       "lon": 12.204313,
       "city": "",
@@ -14072,7 +14056,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.111264,
       "lon": 12.204871,
       "city": "",
@@ -14109,7 +14093,7 @@
     },
     {
       "name": "Cesena",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 44.157453,
       "lon": 12.193831,
       "city": "",
@@ -14146,7 +14130,7 @@
     },
     {
       "name": "Cervia",
-      "brand": "",
+      "brand": "Gep carburanti",
       "lat": 44.283364,
       "lon": 12.315209,
       "city": "",
@@ -14180,7 +14164,7 @@
     },
     {
       "name": "Cervia",
-      "brand": "",
+      "brand": "Casalboni Luca Stazione di Servizio",
       "lat": 44.293443,
       "lon": 12.305851,
       "city": "",
@@ -14217,7 +14201,7 @@
     },
     {
       "name": "Ravenna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.309662,
       "lon": 12.284771,
       "city": "",
@@ -14251,7 +14235,6 @@
     },
     {
       "name": "Mercato Saraceno",
-      "brand": "",
       "lat": 43.950484,
       "lon": 12.190707,
       "city": "",
@@ -14288,7 +14271,7 @@
     },
     {
       "name": "Talamello",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.9085,
       "lon": 12.30015,
       "city": "",
@@ -14322,7 +14305,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Agip",
       "lat": 44.046026,
       "lon": 12.581997,
       "city": "",
@@ -14359,7 +14342,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "KEROPETROL",
       "lat": 44.03877,
       "lon": 12.592733,
       "city": "",
@@ -14388,7 +14371,7 @@
       "googleName": "Ve.Fa. Gas Srl",
       "googleMatchM": 14.5,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 1,
+      "priceAgeDays": 2,
       "hasPetrol": true,
       "petrolPrice": "1.835 €/L",
       "petrolSelf": true,
@@ -14396,7 +14379,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Rimini",
       "lat": 44.018771,
       "lon": 12.546081,
       "city": "",
@@ -14422,7 +14405,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Paganelli Fuels - Metanauto",
       "lat": 44.066456,
       "lon": 12.473135,
       "city": "",
@@ -14459,7 +14442,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Gep carburanti",
       "lat": 44.096174,
       "lon": 12.48462,
       "city": "",
@@ -14493,7 +14476,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Vega",
       "lat": 44.09225,
       "lon": 12.48145,
       "city": "",
@@ -14530,7 +14513,7 @@
     },
     {
       "name": "Riccione",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.994169,
       "lon": 12.61931,
       "city": "",
@@ -14568,7 +14551,7 @@
     },
     {
       "name": "Santarcangelo di Romagna",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 44.076411,
       "lon": 12.46489,
       "city": "",
@@ -14599,7 +14582,7 @@
     },
     {
       "name": "Riccione",
-      "brand": "",
+      "brand": "ECODRIVE",
       "lat": 43.991197,
       "lon": 12.62243,
       "city": "",
@@ -14633,7 +14616,7 @@
     },
     {
       "name": "Santarcangelo di Romagna",
-      "brand": "",
+      "brand": "Centro Petroli Baroni - Ex Carburant",
       "lat": 44.028338,
       "lon": 12.461027,
       "city": "",
@@ -14670,7 +14653,7 @@
     },
     {
       "name": "Rimini",
-      "brand": "",
+      "brand": "Rel Carburanti",
       "lat": 44.02423,
       "lon": 12.455652,
       "city": "",
@@ -14707,7 +14690,7 @@
     },
     {
       "name": "Santarcangelo di Romagna",
-      "brand": "",
+      "brand": "REL Carburanti",
       "lat": 44.048441,
       "lon": 12.431837,
       "city": "",
@@ -14744,7 +14727,6 @@
     },
     {
       "name": "Verucchio",
-      "brand": "",
       "lat": 43.964851,
       "lon": 12.404913,
       "city": "",
@@ -14781,7 +14763,7 @@
     },
     {
       "name": "Gabicce Mare",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.95348,
       "lon": 12.750473,
       "city": "",
@@ -14815,7 +14797,7 @@
     },
     {
       "name": "Cattolica",
-      "brand": "",
+      "brand": "Gep carburanti",
       "lat": 43.952583,
       "lon": 12.731523,
       "city": "",
@@ -14849,7 +14831,7 @@
     },
     {
       "name": "San Giovanni in Marignano",
-      "brand": "",
+      "brand": "Vega",
       "lat": 43.91809,
       "lon": 12.72707,
       "city": "",
@@ -14886,7 +14868,7 @@
     },
     {
       "name": "San Giovanni in Marignano",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.93467,
       "lon": 12.68994,
       "city": "",
@@ -14924,7 +14906,7 @@
     },
     {
       "name": "Misano Adriatico",
-      "brand": "",
+      "brand": "Methane Service s.a.s.",
       "lat": 43.942608,
       "lon": 12.668088,
       "city": "",
@@ -14961,7 +14943,7 @@
     },
     {
       "name": "Vallefoglia",
-      "brand": "",
+      "brand": "Metanauto - Morciola",
       "lat": 43.834725,
       "lon": 12.748726,
       "city": "",
@@ -14995,7 +14977,7 @@
     },
     {
       "name": "Sant’ Angelo in Vado",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 43.674547,
       "lon": 12.456332,
       "city": "",
@@ -15032,7 +15014,7 @@
     },
     {
       "name": "Apecchio",
-      "brand": "",
+      "brand": "Metano Toscana",
       "lat": 43.575268,
       "lon": 12.444131,
       "city": "",
@@ -15066,7 +15048,7 @@
     },
     {
       "name": "Pesaro",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.890833,
       "lon": 12.891333,
       "city": "",
@@ -15103,7 +15085,7 @@
     },
     {
       "name": "Pesaro",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.890292,
       "lon": 12.89094,
       "city": "",
@@ -15140,7 +15122,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "M Rosciano - Fano (costr. recente)",
       "lat": 43.813659,
       "lon": 12.98622,
       "city": "",
@@ -15177,7 +15159,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 43.834099,
       "lon": 13.0387,
       "city": "",
@@ -15211,7 +15193,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "LNG SOL Card - Fano",
       "lat": 43.819027,
       "lon": 13.022434,
       "city": "",
@@ -15248,7 +15230,7 @@
     },
     {
       "name": "Pesaro",
-      "brand": "",
+      "brand": "RAN",
       "lat": 43.890161,
       "lon": 12.832344,
       "city": "",
@@ -15282,7 +15264,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 43.793713,
       "lon": 12.950482,
       "city": "",
@@ -15316,7 +15298,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.79432,
       "lon": 13.00386,
       "city": "",
@@ -15350,7 +15332,7 @@
     },
     {
       "name": "Fossombrone",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.688398,
       "lon": 12.830167,
       "city": "",
@@ -15381,7 +15363,7 @@
     },
     {
       "name": "Fossombrone",
-      "brand": "",
+      "brand": "Catria Energy Fossombrone",
       "lat": 43.689561,
       "lon": 12.825572,
       "city": "",
@@ -15418,7 +15400,7 @@
     },
     {
       "name": "Urbino",
-      "brand": "",
+      "brand": "Benzina/Metano/Diesel",
       "lat": 43.690599,
       "lon": 12.708924,
       "city": "",
@@ -15455,7 +15437,7 @@
     },
     {
       "name": "Fermignano",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.697075,
       "lon": 12.654557,
       "city": "",
@@ -15489,7 +15471,7 @@
     },
     {
       "name": "Cagli",
-      "brand": "",
+      "brand": "Catria Energy",
       "lat": 43.578959,
       "lon": 12.669707,
       "city": "",
@@ -15523,7 +15505,7 @@
     },
     {
       "name": "Cagli",
-      "brand": "",
+      "brand": "Cagli",
       "lat": 43.554519,
       "lon": 12.652104,
       "city": "",
@@ -15554,7 +15536,7 @@
     },
     {
       "name": "Fano",
-      "brand": "",
+      "brand": "Metano",
       "lat": 43.784161,
       "lon": 13.113509,
       "city": "",
@@ -15591,7 +15573,7 @@
     },
     {
       "name": "Senigallia",
-      "brand": "",
+      "brand": "Eni",
       "lat": 43.744916,
       "lon": 13.175211,
       "city": "",
@@ -15629,7 +15611,7 @@
     },
     {
       "name": "Senigallia",
-      "brand": "",
+      "brand": "Distributore Metano GPL e Autolavagg",
       "lat": 43.731037,
       "lon": 13.185251,
       "city": "",
@@ -15666,7 +15648,7 @@
     },
     {
       "name": "Trecastelli",
-      "brand": "",
+      "brand": "Treoil - Monterado",
       "lat": 43.719593,
       "lon": 13.085743,
       "city": "",
@@ -15703,7 +15685,6 @@
     },
     {
       "name": "Senigallia",
-      "brand": "",
       "lat": 43.669999,
       "lon": 13.158021,
       "city": "",
@@ -15740,7 +15721,7 @@
     },
     {
       "name": "Corinaldo",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.646363,
       "lon": 13.080008,
       "city": "",
@@ -15777,7 +15758,7 @@
     },
     {
       "name": "San Lorenzo in Campo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.638382,
       "lon": 12.975598,
       "city": "",
@@ -15811,7 +15792,7 @@
     },
     {
       "name": "Serra de Conti",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 43.5606,
       "lon": 13.0266,
       "city": "",
@@ -15840,7 +15821,7 @@
     },
     {
       "name": "Pergola",
-      "brand": "",
+      "brand": "Polidori Michele & Santantoni Matteo",
       "lat": 43.534916,
       "lon": 12.83173,
       "city": "",
@@ -15877,7 +15858,7 @@
     },
     {
       "name": "Sassoferrato",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.436077,
       "lon": 12.87311,
       "city": "",
@@ -15911,7 +15892,7 @@
     },
     {
       "name": "Fabriano",
-      "brand": "",
+      "brand": "Sacat",
       "lat": 43.345966,
       "lon": 12.860084,
       "city": "",
@@ -15945,7 +15926,7 @@
     },
     {
       "name": "Senigallia",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 43.691462,
       "lon": 13.260717,
       "city": "",
@@ -15982,7 +15963,7 @@
     },
     {
       "name": "Falconara Marittima",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.640094,
       "lon": 13.368639,
       "city": "",
@@ -16016,7 +15997,7 @@
     },
     {
       "name": "Chiaravalle",
-      "brand": "",
+      "brand": "Distributore metano gas benzina dies",
       "lat": 43.62894,
       "lon": 13.329998,
       "city": "",
@@ -16053,7 +16034,7 @@
     },
     {
       "name": "Falconara Marittima",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.627914,
       "lon": 13.335212,
       "city": "",
@@ -16091,7 +16072,7 @@
     },
     {
       "name": "Falconara Marittima",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 43.616337,
       "lon": 13.372156,
       "city": "",
@@ -16128,7 +16109,7 @@
     },
     {
       "name": "Chiaravalle",
-      "brand": "",
+      "brand": "Edison metano",
       "lat": 43.59734,
       "lon": 13.348554,
       "city": "",
@@ -16159,7 +16140,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.576598,
       "lon": 13.325168,
       "city": "",
@@ -16196,7 +16177,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "Jesi",
       "lat": 43.534792,
       "lon": 13.257343,
       "city": "",
@@ -16227,7 +16208,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "M3 Carburanti - Metano",
       "lat": 43.529042,
       "lon": 13.253319,
       "city": "",
@@ -16265,7 +16246,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.5153,
       "lon": 13.2543,
       "city": "",
@@ -16299,7 +16280,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 43.506349,
       "lon": 13.215182,
       "city": "",
@@ -16336,7 +16317,7 @@
     },
     {
       "name": "Jesi",
-      "brand": "",
+      "brand": "Metano Jesi Ovest",
       "lat": 43.488371,
       "lon": 13.218156,
       "city": "",
@@ -16373,7 +16354,7 @@
     },
     {
       "name": "Castelplanio",
-      "brand": "",
+      "brand": "Castelplanio",
       "lat": 43.497069,
       "lon": 13.104441,
       "city": "",
@@ -16407,7 +16388,7 @@
     },
     {
       "name": "Mergo",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.459302,
       "lon": 13.051419,
       "city": "",
@@ -16441,7 +16422,7 @@
     },
     {
       "name": "Fabriano",
-      "brand": "",
+      "brand": "Bieffe S.a.s. Distributore Metano Di",
       "lat": 43.34578,
       "lon": 12.942918,
       "city": "",
@@ -16475,7 +16456,7 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.61373,
       "lon": 13.498418,
       "city": "",
@@ -16513,7 +16494,6 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
       "lat": 43.593502,
       "lon": 13.52091,
       "city": "",
@@ -16550,7 +16530,7 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.582487,
       "lon": 13.499621,
       "city": "",
@@ -16587,7 +16567,7 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
+      "brand": "Impianti Distribuzione Petroli Srl",
       "lat": 43.560897,
       "lon": 13.510283,
       "city": "",
@@ -16624,7 +16604,7 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
+      "brand": "Carburanti Discount",
       "lat": 43.551566,
       "lon": 13.517671,
       "city": "",
@@ -16661,7 +16641,7 @@
     },
     {
       "name": "Ancona",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.549505,
       "lon": 13.510798,
       "city": "",
@@ -16695,7 +16675,7 @@
     },
     {
       "name": "Falconara Marittima",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.615659,
       "lon": 13.39428,
       "city": "",
@@ -16732,7 +16712,7 @@
     },
     {
       "name": "Offagna",
-      "brand": "",
+      "brand": "Distributore metano",
       "lat": 43.539824,
       "lon": 13.452393,
       "city": "",
@@ -16769,7 +16749,6 @@
     },
     {
       "name": "Camerano",
-      "brand": "",
       "lat": 43.519061,
       "lon": 13.528893,
       "city": "",
@@ -16802,7 +16781,7 @@
     },
     {
       "name": "Camerano",
-      "brand": "",
+      "brand": "Elios - Distributore Metano - GNL",
       "lat": 43.515938,
       "lon": 13.538585,
       "city": "",
@@ -16839,7 +16818,7 @@
     },
     {
       "name": "Osimo",
-      "brand": "",
+      "brand": "Osimo",
       "lat": 43.499475,
       "lon": 13.497075,
       "city": "",
@@ -16870,7 +16849,7 @@
     },
     {
       "name": "Camerano",
-      "brand": "",
+      "brand": "Frontalini Petroli",
       "lat": 43.499634,
       "lon": 13.561757,
       "city": "",
@@ -16904,7 +16883,6 @@
     },
     {
       "name": "Osimo",
-      "brand": "",
       "lat": 43.463402,
       "lon": 13.456527,
       "city": "",
@@ -16941,7 +16919,7 @@
     },
     {
       "name": "Santa Maria Nuova",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.471259,
       "lon": 13.314338,
       "city": "",
@@ -16978,7 +16956,7 @@
     },
     {
       "name": "Filottrano",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.440124,
       "lon": 13.344719,
       "city": "",
@@ -17012,7 +16990,7 @@
     },
     {
       "name": "Potenza Picena",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.389636,
       "lon": 13.683418,
       "city": "",
@@ -17046,7 +17024,7 @@
     },
     {
       "name": "Loreto",
-      "brand": "",
+      "brand": "Natural Gas",
       "lat": 43.434665,
       "lon": 13.645222,
       "city": "",
@@ -17080,7 +17058,7 @@
     },
     {
       "name": "Civitanova Marche",
-      "brand": "",
+      "brand": "Natural Gas Srl",
       "lat": 43.344664,
       "lon": 13.704108,
       "city": "",
@@ -17118,7 +17096,7 @@
     },
     {
       "name": "Montelupone",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.372244,
       "lon": 13.580283,
       "city": "",
@@ -17155,7 +17133,7 @@
     },
     {
       "name": "Morrovalle",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.323746,
       "lon": 13.607997,
       "city": "",
@@ -17189,7 +17167,7 @@
     },
     {
       "name": "Castelfidardo",
-      "brand": "",
+      "brand": "CP Energy - Castelfidardo - Metano B",
       "lat": 43.450988,
       "lon": 13.579003,
       "city": "",
@@ -17227,7 +17205,7 @@
     },
     {
       "name": "Recanati",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.384805,
       "lon": 13.536177,
       "city": "",
@@ -17261,7 +17239,7 @@
     },
     {
       "name": "Civitanova Marche",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.300594,
       "lon": 13.705811,
       "city": "",
@@ -17295,7 +17273,7 @@
     },
     {
       "name": "Civitanova Marche",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.293037,
       "lon": 13.658167,
       "city": "",
@@ -17326,7 +17304,7 @@
     },
     {
       "name": "Recanati",
-      "brand": "",
+      "brand": "Recanati",
       "lat": 43.366839,
       "lon": 13.519379,
       "city": "",
@@ -17357,7 +17335,7 @@
     },
     {
       "name": "Civitanova Marche",
-      "brand": "",
+      "brand": "Gep Carburanti",
       "lat": 43.282645,
       "lon": 13.684021,
       "city": "",
@@ -17394,7 +17372,7 @@
     },
     {
       "name": "Civitanova Marche",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.290976,
       "lon": 13.729728,
       "city": "",
@@ -17431,7 +17409,7 @@
     },
     {
       "name": "Porto Sant'Elpidio",
-      "brand": "",
+      "brand": "Q8easy",
       "lat": 43.28961,
       "lon": 13.734363,
       "city": "",
@@ -17468,7 +17446,7 @@
     },
     {
       "name": "Corridonia",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.269365,
       "lon": 13.564419,
       "city": "",
@@ -17499,7 +17477,7 @@
     },
     {
       "name": "Corridonia",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 43.263062,
       "lon": 13.562681,
       "city": "",
@@ -17536,7 +17514,7 @@
     },
     {
       "name": "Corridonia",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 43.262022,
       "lon": 13.5625,
       "city": "",
@@ -17573,7 +17551,7 @@
     },
     {
       "name": "Macerata",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.277983,
       "lon": 13.494931,
       "city": "",
@@ -17604,7 +17582,7 @@
     },
     {
       "name": "Montecassiano",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 43.3382,
       "lon": 13.4295,
       "city": "",
@@ -17639,7 +17617,7 @@
     },
     {
       "name": "Corridonia",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.255468,
       "lon": 13.485271,
       "city": "",
@@ -17676,7 +17654,7 @@
     },
     {
       "name": "Macerata",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.263003,
       "lon": 13.443499,
       "city": "",
@@ -17710,7 +17688,7 @@
     },
     {
       "name": "Macerata",
-      "brand": "",
+      "brand": "Macerata",
       "lat": 43.272422,
       "lon": 13.428586,
       "city": "",
@@ -17741,7 +17719,7 @@
     },
     {
       "name": "Corridonia",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.251081,
       "lon": 13.438417,
       "city": "",
@@ -17778,7 +17756,7 @@
     },
     {
       "name": "Treia",
-      "brand": "",
+      "brand": "NATURAL GAS",
       "lat": 43.341414,
       "lon": 13.287729,
       "city": "",
@@ -17816,7 +17794,7 @@
     },
     {
       "name": "Tolentino",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.229982,
       "lon": 13.348704,
       "city": "",
@@ -17853,7 +17831,7 @@
     },
     {
       "name": "Colmurano",
-      "brand": "",
+      "brand": "Stazione Servizio Seri",
       "lat": 43.17598,
       "lon": 13.37608,
       "city": "",
@@ -17890,7 +17868,7 @@
     },
     {
       "name": "Treia",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 43.270809,
       "lon": 13.274343,
       "city": "",
@@ -17924,7 +17902,7 @@
     },
     {
       "name": "Tolentino",
-      "brand": "",
+      "brand": "Metano Tolentino Est",
       "lat": 43.209548,
       "lon": 13.310778,
       "city": "",
@@ -17958,7 +17936,7 @@
     },
     {
       "name": "San Severino Marche",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.24025,
       "lon": 13.216001,
       "city": "",
@@ -17992,7 +17970,7 @@
     },
     {
       "name": "Gagliole",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 43.220882,
       "lon": 13.082345,
       "city": "",
@@ -18029,7 +18007,7 @@
     },
     {
       "name": "Camerino",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.176203,
       "lon": 13.054654,
       "city": "",
@@ -18063,7 +18041,7 @@
     },
     {
       "name": "Fermo",
-      "brand": "",
+      "brand": "ECOFUEL",
       "lat": 43.157775,
       "lon": 13.790384,
       "city": "",
@@ -18094,7 +18072,7 @@
     },
     {
       "name": "Fermo",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.17312,
       "lon": 13.743062,
       "city": "",
@@ -18128,7 +18106,7 @@
     },
     {
       "name": "Fermo",
-      "brand": "",
+      "brand": "Vallescura Metano",
       "lat": 43.17012,
       "lon": 13.729911,
       "city": "",
@@ -18165,7 +18143,7 @@
     },
     {
       "name": "Altidona",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.103882,
       "lon": 13.832017,
       "city": "",
@@ -18199,7 +18177,7 @@
     },
     {
       "name": "Fermo",
-      "brand": "",
+      "brand": "ECOFUEL METANO - LIDO DI FERMO",
       "lat": 43.216262,
       "lon": 13.77954,
       "city": "",
@@ -18236,7 +18214,7 @@
     },
     {
       "name": "Sant' Elpidio a Mare",
-      "brand": "",
+      "brand": "(DUPLICATO) ECOFUEL METANO - FALERIE",
       "lat": 43.202853,
       "lon": 13.709013,
       "city": "",
@@ -18273,7 +18251,7 @@
     },
     {
       "name": "Porto Sant'Elpidio",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.236693,
       "lon": 13.769221,
       "city": "",
@@ -18310,7 +18288,7 @@
     },
     {
       "name": "Monte Urano",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.1836,
       "lon": 13.6839,
       "city": "",
@@ -18344,7 +18322,7 @@
     },
     {
       "name": "Campofilone",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.07574,
       "lon": 13.843928,
       "city": "",
@@ -18382,7 +18360,7 @@
     },
     {
       "name": "Porto Sant'Elpidio",
-      "brand": "",
+      "brand": "RIFORNIMENTO DI METANO DI ZAMPALONI",
       "lat": 43.245677,
       "lon": 13.758927,
       "city": "",
@@ -18416,7 +18394,7 @@
     },
     {
       "name": "Sant' Elpidio a Mare",
-      "brand": "",
+      "brand": "Beyfin",
       "lat": 43.24203,
       "lon": 13.693918,
       "city": "",
@@ -18453,7 +18431,7 @@
     },
     {
       "name": "Monte Urano",
-      "brand": "",
+      "brand": "Shell",
       "lat": 43.20671,
       "lon": 13.646805,
       "city": "",
@@ -18490,7 +18468,7 @@
     },
     {
       "name": "Cupra Marittima",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.034201,
       "lon": 13.834801,
       "city": "",
@@ -18521,7 +18499,7 @@
     },
     {
       "name": "Monte San Pietrangeli",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.19555,
       "lon": 13.58515,
       "city": "",
@@ -18558,7 +18536,7 @@
     },
     {
       "name": "Monte Vidon Combatte",
-      "brand": "",
+      "brand": "ECOFUEL",
       "lat": 43.041338,
       "lon": 13.638787,
       "city": "",
@@ -18592,7 +18570,7 @@
     },
     {
       "name": "Montegiorgio",
-      "brand": "",
+      "brand": "M.F. stazione di servizio",
       "lat": 43.11965,
       "lon": 13.57585,
       "city": "",
@@ -18629,7 +18607,7 @@
     },
     {
       "name": "Montegiorgio",
-      "brand": "",
+      "brand": "Simonetti Petroli",
       "lat": 43.103025,
       "lon": 13.527112,
       "city": "",
@@ -18663,7 +18641,7 @@
     },
     {
       "name": "Montegiorgio",
-      "brand": "",
+      "brand": "Agip",
       "lat": 43.103895,
       "lon": 13.515715,
       "city": "",
@@ -18694,7 +18672,7 @@
     },
     {
       "name": "Mogliano",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 43.186798,
       "lon": 13.488201,
       "city": "",
@@ -18731,7 +18709,7 @@
     },
     {
       "name": "Sarnano",
-      "brand": "",
+      "brand": "Metano per Auto",
       "lat": 43.050052,
       "lon": 13.275013,
       "city": "",
@@ -18765,7 +18743,7 @@
     },
     {
       "name": "San Benedetto del Tronto",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.89681,
       "lon": 13.8926,
       "city": "",
@@ -18802,7 +18780,7 @@
     },
     {
       "name": "San Benedetto del Tronto",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.893491,
       "lon": 13.895725,
       "city": "",
@@ -18836,7 +18814,7 @@
     },
     {
       "name": "Grottammare",
-      "brand": "",
+      "brand": "Multicarburanti Srl",
       "lat": 42.982122,
       "lon": 13.836394,
       "city": "",
@@ -18873,7 +18851,7 @@
     },
     {
       "name": "Ascoli Piceno",
-      "brand": "",
+      "brand": "CONAD",
       "lat": 42.883343,
       "lon": 13.821506,
       "city": "",
@@ -18907,7 +18885,7 @@
     },
     {
       "name": "Corropoli",
-      "brand": "",
+      "brand": "Eni",
       "lat": 42.833112,
       "lon": 13.897983,
       "city": "",
@@ -18944,7 +18922,7 @@
     },
     {
       "name": "Tortoreto",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 42.7942,
       "lon": 13.8752,
       "city": "",
@@ -18978,7 +18956,7 @@
     },
     {
       "name": "Spinetoli",
-      "brand": "",
+      "brand": "Benzinaio",
       "lat": 42.862708,
       "lon": 13.76619,
       "city": "",
@@ -19015,7 +18993,7 @@
     },
     {
       "name": "Ascoli Piceno",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 42.854226,
       "lon": 13.701874,
       "city": "",
@@ -19052,7 +19030,7 @@
     },
     {
       "name": "Ascoli Piceno",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 42.854889,
       "lon": 13.700915,
       "city": "",
@@ -19089,7 +19067,7 @@
     },
     {
       "name": "Maltignano",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.846415,
       "lon": 13.69869,
       "city": "",
@@ -19123,7 +19101,6 @@
     },
     {
       "name": "Cossignano",
-      "brand": "",
       "lat": 42.969213,
       "lon": 13.67357,
       "city": "",
@@ -19160,7 +19137,7 @@
     },
     {
       "name": "Ascoli Piceno",
-      "brand": "",
+      "brand": "Metano Ascoli di Celani Luigi S.R.L.",
       "lat": 42.83666,
       "lon": 13.63296,
       "city": "",
@@ -19194,7 +19171,7 @@
     },
     {
       "name": "Ascoli Piceno",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 42.860617,
       "lon": 13.595317,
       "city": "",
@@ -19231,7 +19208,7 @@
     },
     {
       "name": "Roseto degli Abruzzi",
-      "brand": "",
+      "brand": "HAM",
       "lat": 42.649448,
       "lon": 13.975833,
       "city": "",
@@ -19268,7 +19245,7 @@
     },
     {
       "name": "Pineto",
-      "brand": "",
+      "brand": "ECOFUEL - PINETO",
       "lat": 42.602561,
       "lon": 14.068523,
       "city": "",
@@ -19302,7 +19279,7 @@
     },
     {
       "name": "Giulianova",
-      "brand": "",
+      "brand": "Ecofuel Metano - Giulianova",
       "lat": 42.729603,
       "lon": 13.950662,
       "city": "",
@@ -19339,7 +19316,7 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
+      "brand": "Petrol Gamma",
       "lat": 42.694187,
       "lon": 13.805915,
       "city": "",
@@ -19373,7 +19350,7 @@
     },
     {
       "name": "Canzano",
-      "brand": "",
+      "brand": "Benzinaio",
       "lat": 42.626295,
       "lon": 13.810119,
       "city": "",
@@ -19410,7 +19387,7 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
+      "brand": "Metano",
       "lat": 42.688371,
       "lon": 13.776275,
       "city": "",
@@ -19444,7 +19421,6 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
       "lat": 42.680232,
       "lon": 13.759072,
       "city": "",
@@ -19482,7 +19458,6 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
       "lat": 42.680006,
       "lon": 13.758809,
       "city": "",
@@ -19520,7 +19495,7 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
+      "brand": "Eni",
       "lat": 42.65315,
       "lon": 13.7141,
       "city": "",
@@ -19557,7 +19532,7 @@
     },
     {
       "name": "Teramo",
-      "brand": "",
+      "brand": "DGA OIL&GAS",
       "lat": 42.671037,
       "lon": 13.686983,
       "city": "",
@@ -19594,7 +19569,7 @@
     },
     {
       "name": "Pescara",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.462205,
       "lon": 14.203847,
       "city": "",
@@ -19631,7 +19606,7 @@
     },
     {
       "name": "San Giovanni Teatino",
-      "brand": "",
+      "brand": "Sozio Distributore Metano",
       "lat": 42.428784,
       "lon": 14.192065,
       "city": "",
@@ -19665,7 +19640,7 @@
     },
     {
       "name": "Montesilvano",
-      "brand": "",
+      "brand": "Dam Fuels - Methane, Petrol and Dies",
       "lat": 42.491851,
       "lon": 14.173462,
       "city": "",
@@ -19702,7 +19677,7 @@
     },
     {
       "name": "Spoltore",
-      "brand": "",
+      "brand": "Auchan",
       "lat": 42.41736,
       "lon": 14.15423,
       "city": "",
@@ -19739,7 +19714,7 @@
     },
     {
       "name": "Cepagatti",
-      "brand": "",
+      "brand": "Sopea Carburanti",
       "lat": 42.412997,
       "lon": 14.151383,
       "city": "",
@@ -19776,7 +19751,7 @@
     },
     {
       "name": "Cepagatti",
-      "brand": "",
+      "brand": "HAM",
       "lat": 42.398322,
       "lon": 14.142741,
       "city": "",
@@ -19813,7 +19788,7 @@
     },
     {
       "name": "Citta Sant' Angelo",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 42.518675,
       "lon": 14.134296,
       "city": "",
@@ -19842,7 +19817,7 @@
     },
     {
       "name": "Citta Sant' Angelo",
-      "brand": "",
+      "brand": "Citta Sant' Angelo",
       "lat": 42.497927,
       "lon": 14.105336,
       "city": "",
@@ -19871,7 +19846,7 @@
     },
     {
       "name": "Citta Sant' Angelo",
-      "brand": "",
+      "brand": "Citta Sant' Angelo",
       "lat": 42.497954,
       "lon": 14.105291,
       "city": "",
@@ -19900,7 +19875,7 @@
     },
     {
       "name": "Miglianico",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.3864,
       "lon": 14.28825,
       "city": "",
@@ -19938,7 +19913,7 @@
     },
     {
       "name": "Chieti",
-      "brand": "",
+      "brand": "Eni",
       "lat": 42.37546,
       "lon": 14.154541,
       "city": "",
@@ -19975,7 +19950,7 @@
     },
     {
       "name": "Silvi",
-      "brand": "",
+      "brand": "Silvi",
       "lat": 42.538336,
       "lon": 14.126048,
       "city": "",
@@ -20012,7 +19987,7 @@
     },
     {
       "name": "Collecorvino",
-      "brand": "",
+      "brand": "RAN",
       "lat": 42.444687,
       "lon": 14.04911,
       "city": "",
@@ -20041,7 +20016,7 @@
     },
     {
       "name": "Cepagatti",
-      "brand": "",
+      "brand": "DAM Carburanti - Cepagatti - GPL, Me",
       "lat": 42.339678,
       "lon": 14.116878,
       "city": "",
@@ -20078,7 +20053,7 @@
     },
     {
       "name": "Chieti",
-      "brand": "",
+      "brand": "Portobello Chieti",
       "lat": 42.32845,
       "lon": 14.10715,
       "city": "",
@@ -20115,7 +20090,7 @@
     },
     {
       "name": "Penne",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.423322,
       "lon": 13.929804,
       "city": "",
@@ -20149,7 +20124,7 @@
     },
     {
       "name": "Pratola Peligna",
-      "brand": "",
+      "brand": "Agip",
       "lat": 42.107837,
       "lon": 13.875626,
       "city": "",
@@ -20186,7 +20161,6 @@
     },
     {
       "name": "Sulmona",
-      "brand": "",
       "lat": 42.07546,
       "lon": 13.90666,
       "city": "",
@@ -20223,7 +20197,7 @@
     },
     {
       "name": "Ortona",
-      "brand": "",
+      "brand": "Alento Fuel S.r.l.",
       "lat": 42.343322,
       "lon": 14.376283,
       "city": "",
@@ -20260,7 +20234,7 @@
     },
     {
       "name": "Rocca San Giovanni",
-      "brand": "",
+      "brand": "Portobello Carburanti",
       "lat": 42.259424,
       "lon": 14.431354,
       "city": "",
@@ -20297,7 +20271,7 @@
     },
     {
       "name": "Lanciano",
-      "brand": "",
+      "brand": "Distributore GPL e metano Lanciano",
       "lat": 42.217411,
       "lon": 14.419705,
       "city": "",
@@ -20334,7 +20308,7 @@
     },
     {
       "name": "Mozzagrogna",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 42.179507,
       "lon": 14.460742,
       "city": "",
@@ -20371,7 +20345,7 @@
     },
     {
       "name": "Casalbordino",
-      "brand": "",
+      "brand": "HAM",
       "lat": 42.17071,
       "lon": 14.63881,
       "city": "",
@@ -20408,7 +20382,7 @@
     },
     {
       "name": "San Salvo",
-      "brand": "",
+      "brand": "GG Oil",
       "lat": 42.05595,
       "lon": 14.756832,
       "city": "",
@@ -20445,7 +20419,7 @@
     },
     {
       "name": "Termoli",
-      "brand": "",
+      "brand": "ECOFUEL",
       "lat": 41.970089,
       "lon": 15.003938,
       "city": "",
@@ -20476,7 +20450,7 @@
     },
     {
       "name": "Termoli",
-      "brand": "",
+      "brand": "ECOFUEL METANO TERMOLI 1",
       "lat": 41.972153,
       "lon": 15.004146,
       "city": "",
@@ -20513,7 +20487,7 @@
     },
     {
       "name": "Termoli",
-      "brand": "",
+      "brand": "Termoli",
       "lat": 41.959477,
       "lon": 14.992918,
       "city": "",
@@ -20547,7 +20521,7 @@
     },
     {
       "name": "San Severo",
-      "brand": "",
+      "brand": "ECOFUEL",
       "lat": 41.71512,
       "lon": 15.39101,
       "city": "",
@@ -20578,7 +20552,7 @@
     },
     {
       "name": "San Paolo di Civitate",
-      "brand": "",
+      "brand": "Indipendente",
       "lat": 41.762702,
       "lon": 15.224544,
       "city": "",
@@ -20612,7 +20586,7 @@
     },
     {
       "name": "Torremaggiore",
-      "brand": "",
+      "brand": "Carfagna Carburanti",
       "lat": 41.689175,
       "lon": 15.324726,
       "city": "",
@@ -20649,7 +20623,7 @@
     },
     {
       "name": "Foggia",
-      "brand": "",
+      "brand": "METANO per AUTO",
       "lat": 41.513013,
       "lon": 15.512351,
       "city": "",
@@ -20683,7 +20657,7 @@
     },
     {
       "name": "Foggia",
-      "brand": "",
+      "brand": "Metanauto Foggia Sud s.a.s.",
       "lat": 41.448061,
       "lon": 15.575598,
       "city": "",
@@ -20717,7 +20691,7 @@
     },
     {
       "name": "Manfredonia",
-      "brand": "",
+      "brand": "Petrol Veneta",
       "lat": 41.598272,
       "lon": 15.848727,
       "city": "",
@@ -20751,7 +20725,7 @@
     },
     {
       "name": "Manfredonia",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 41.63815,
       "lon": 15.921776,
       "city": "",
@@ -20785,7 +20759,7 @@
     },
     {
       "name": "Cerignola",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.319331,
       "lon": 15.900336,
       "city": "",
@@ -20819,7 +20793,7 @@
     },
     {
       "name": "Carapelle",
-      "brand": "",
+      "brand": "Edison metano",
       "lat": 41.358903,
       "lon": 15.713479,
       "city": "",
@@ -20850,7 +20824,7 @@
     },
     {
       "name": "Orta Nova",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.331564,
       "lon": 15.717033,
       "city": "",
@@ -20884,7 +20858,7 @@
     },
     {
       "name": "Cerignola",
-      "brand": "",
+      "brand": "Cerignola Fuel",
       "lat": 41.258362,
       "lon": 15.927722,
       "city": "",
@@ -20921,7 +20895,7 @@
     },
     {
       "name": "Melfi",
-      "brand": "",
+      "brand": "Green Future",
       "lat": 41.078729,
       "lon": 15.698811,
       "city": "",
@@ -20958,7 +20932,7 @@
     },
     {
       "name": "Melfi",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 41.07991,
       "lon": 15.682938,
       "city": "",
@@ -20989,7 +20963,7 @@
     },
     {
       "name": "Trinitapoli",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 41.357823,
       "lon": 16.127988,
       "city": "",
@@ -21023,7 +20997,7 @@
     },
     {
       "name": "Andria",
-      "brand": "",
+      "brand": "Fucci Fuel",
       "lat": 41.244694,
       "lon": 16.2882,
       "city": "",
@@ -21060,7 +21034,7 @@
     },
     {
       "name": "San Ferdinando di Puglia",
-      "brand": "",
+      "brand": "Petrol Veneta",
       "lat": 41.31176,
       "lon": 16.084225,
       "city": "",
@@ -21097,7 +21071,7 @@
     },
     {
       "name": "Molfetta",
-      "brand": "",
+      "brand": "Distributore Di Solo Metano \"Lanza\"",
       "lat": 41.185622,
       "lon": 16.585139,
       "city": "",
@@ -21135,7 +21109,7 @@
     },
     {
       "name": "Molfetta",
-      "brand": "",
+      "brand": "DISTRIBUTORE DI GAS METANO LANZA",
       "lat": 41.17955,
       "lon": 16.59021,
       "city": "",
@@ -21169,7 +21143,7 @@
     },
     {
       "name": "Giovinazzo",
-      "brand": "",
+      "brand": "Giovinazzo",
       "lat": 41.173188,
       "lon": 16.684541,
       "city": "",
@@ -21206,7 +21180,7 @@
     },
     {
       "name": "Terlizzi",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 41.12364,
       "lon": 16.515551,
       "city": "",
@@ -21243,7 +21217,7 @@
     },
     {
       "name": "Corato",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 41.146201,
       "lon": 16.453383,
       "city": "",
@@ -21277,7 +21251,7 @@
     },
     {
       "name": "Terlizzi",
-      "brand": "",
+      "brand": "Camer",
       "lat": 41.115856,
       "lon": 16.584225,
       "city": "",
@@ -21314,7 +21288,7 @@
     },
     {
       "name": "Terlizzi",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.112699,
       "lon": 16.548938,
       "city": "",
@@ -21348,7 +21322,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Dill s",
       "lat": 41.112955,
       "lon": 16.848482,
       "city": "",
@@ -21374,7 +21348,7 @@
       "hoursSource": "stanice",
       "hoursUpdated": "2026-12-17",
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 2,
+      "priceAgeDays": 3,
       "hasPetrol": true,
       "petrolPrice": "1.869 €/L",
       "petrolSelf": true,
@@ -21382,7 +21356,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.100899,
       "lon": 16.847047,
       "city": "",
@@ -21416,7 +21390,6 @@
     },
     {
       "name": "Bari",
-      "brand": "",
       "lat": 41.089534,
       "lon": 16.862851,
       "city": "",
@@ -21453,7 +21426,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Dill's - Via Giulio Petroni",
       "lat": 41.089358,
       "lon": 16.865189,
       "city": "",
@@ -21490,7 +21463,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "ESSO",
       "lat": 41.123786,
       "lon": 16.829085,
       "city": "",
@@ -21527,7 +21500,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Carbur Drink Shop partner ELFBAR E L",
       "lat": 41.102372,
       "lon": 16.925257,
       "city": "",
@@ -21564,7 +21537,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Toil",
       "lat": 41.123731,
       "lon": 16.799942,
       "city": "",
@@ -21596,7 +21569,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Metan Air",
       "lat": 41.097265,
       "lon": 16.938227,
       "city": "",
@@ -21633,7 +21606,6 @@
     },
     {
       "name": "Modugno",
-      "brand": "",
       "lat": 41.107825,
       "lon": 16.773427,
       "city": "",
@@ -21670,7 +21642,6 @@
     },
     {
       "name": "Capurso",
-      "brand": "",
       "lat": 41.052398,
       "lon": 16.910784,
       "city": "",
@@ -21707,7 +21678,7 @@
     },
     {
       "name": "Modugno",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.095715,
       "lon": 16.76941,
       "city": "",
@@ -21745,7 +21716,7 @@
     },
     {
       "name": "Bari",
-      "brand": "",
+      "brand": "Bari",
       "lat": 41.15336,
       "lon": 16.772716,
       "city": "",
@@ -21771,7 +21742,7 @@
     },
     {
       "name": "Valenzano",
-      "brand": "",
+      "brand": "PLUS Carburanti Adelfia",
       "lat": 41.016458,
       "lon": 16.879096,
       "city": "",
@@ -21808,7 +21779,7 @@
     },
     {
       "name": "Adelfia",
-      "brand": "",
+      "brand": "PLUS Carburanti Adelfia",
       "lat": 41.016667,
       "lon": 16.879165,
       "city": "",
@@ -21845,7 +21816,6 @@
     },
     {
       "name": "Bitonto",
-      "brand": "",
       "lat": 41.136191,
       "lon": 16.727891,
       "city": "",
@@ -21882,7 +21852,6 @@
     },
     {
       "name": "Sannicandro di Bari",
-      "brand": "",
       "lat": 41.017421,
       "lon": 16.808878,
       "city": "",
@@ -21919,7 +21888,7 @@
     },
     {
       "name": "Noicattaro",
-      "brand": "",
+      "brand": "Noicattaro",
       "lat": 41.044311,
       "lon": 16.987682,
       "city": "",
@@ -21945,7 +21914,7 @@
     },
     {
       "name": "Casamassima",
-      "brand": "",
+      "brand": "Distributore Metano",
       "lat": 41.004837,
       "lon": 16.912121,
       "city": "",
@@ -21982,7 +21951,7 @@
     },
     {
       "name": "Bitetto",
-      "brand": "",
+      "brand": "Gatti - Bitetto (costr. recente)",
       "lat": 41.026822,
       "lon": 16.764856,
       "city": "",
@@ -22019,7 +21988,7 @@
     },
     {
       "name": "Bitonto",
-      "brand": "",
+      "brand": "Camer",
       "lat": 41.13382,
       "lon": 16.696415,
       "city": "",
@@ -22056,7 +22025,7 @@
     },
     {
       "name": "Giovinazzo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.16769,
       "lon": 16.704407,
       "city": "",
@@ -22090,7 +22059,7 @@
     },
     {
       "name": "Palo del Colle",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.066425,
       "lon": 16.706544,
       "city": "",
@@ -22124,7 +22093,7 @@
     },
     {
       "name": "Giovinazzo",
-      "brand": "",
+      "brand": "Eni",
       "lat": 41.167462,
       "lon": 16.703459,
       "city": "",
@@ -22161,7 +22130,7 @@
     },
     {
       "name": "Rutigliano",
-      "brand": "",
+      "brand": "AGIL",
       "lat": 41.005439,
       "lon": 16.97986,
       "city": "",
@@ -22198,7 +22167,7 @@
     },
     {
       "name": "Rutigliano",
-      "brand": "",
+      "brand": "Api-Ip",
       "lat": 40.999292,
       "lon": 17.006178,
       "city": "",
@@ -22232,7 +22201,7 @@
     },
     {
       "name": "Mola di Bari",
-      "brand": "",
+      "brand": "Agip",
       "lat": 41.041641,
       "lon": 17.059471,
       "city": "",
@@ -22266,7 +22235,7 @@
     },
     {
       "name": "Turi",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.91661,
       "lon": 16.997652,
       "city": "",
@@ -22303,7 +22272,7 @@
     },
     {
       "name": "Acquaviva delle Fonti",
-      "brand": "",
+      "brand": "Camer",
       "lat": 40.894498,
       "lon": 16.867843,
       "city": "",
@@ -22337,7 +22306,7 @@
     },
     {
       "name": "Conversano",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.936651,
       "lon": 17.13332,
       "city": "",
@@ -22371,7 +22340,7 @@
     },
     {
       "name": "Altamura",
-      "brand": "",
+      "brand": "Camer",
       "lat": 40.892201,
       "lon": 16.6225,
       "city": "",
@@ -22405,7 +22374,7 @@
     },
     {
       "name": "Santeramo in Colle",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 40.823722,
       "lon": 16.75272,
       "city": "",
@@ -22439,7 +22408,7 @@
     },
     {
       "name": "Gioia del Colle",
-      "brand": "",
+      "brand": "Dill’s distributore metano e gpl",
       "lat": 40.807834,
       "lon": 16.941759,
       "city": "",
@@ -22476,7 +22445,6 @@
     },
     {
       "name": "Putignano",
-      "brand": "",
       "lat": 40.865863,
       "lon": 17.143059,
       "city": "",
@@ -22513,7 +22481,7 @@
     },
     {
       "name": "Monopoli",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 40.965638,
       "lon": 17.260658,
       "city": "",
@@ -22547,7 +22515,7 @@
     },
     {
       "name": "Monopoli",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.960307,
       "lon": 17.281187,
       "city": "",
@@ -22584,7 +22552,6 @@
     },
     {
       "name": "Noci",
-      "brand": "",
       "lat": 40.802269,
       "lon": 17.099089,
       "city": "",
@@ -22621,7 +22588,7 @@
     },
     {
       "name": "Altamura",
-      "brand": "",
+      "brand": "digiservice",
       "lat": 40.813809,
       "lon": 16.568975,
       "city": "",
@@ -22655,7 +22622,7 @@
     },
     {
       "name": "Castellana Grotte",
-      "brand": "",
+      "brand": "Eni",
       "lat": 40.82159,
       "lon": 17.20006,
       "city": "",
@@ -22692,7 +22659,7 @@
     },
     {
       "name": "Altamura",
-      "brand": "",
+      "brand": "Sanrocco Carburanti",
       "lat": 40.81607,
       "lon": 16.549673,
       "city": "",
@@ -22726,7 +22693,7 @@
     },
     {
       "name": "Gravina in Puglia",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 40.820972,
       "lon": 16.452165,
       "city": "",
@@ -22760,7 +22727,7 @@
     },
     {
       "name": "Fasano",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.825187,
       "lon": 17.348511,
       "city": "",
@@ -22797,7 +22764,7 @@
     },
     {
       "name": "Laterza",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.649474,
       "lon": 16.846292,
       "city": "",
@@ -22831,7 +22798,7 @@
     },
     {
       "name": "Matera",
-      "brand": "",
+      "brand": "Gas Natural Car di Di Pede Cataldo &",
       "lat": 40.68205,
       "lon": 16.59955,
       "city": "",
@@ -22868,7 +22835,7 @@
     },
     {
       "name": "Mesagne",
-      "brand": "",
+      "brand": "TAMOIL",
       "lat": 40.544201,
       "lon": 17.802292,
       "city": "",
@@ -22905,7 +22872,7 @@
     },
     {
       "name": "Brindisi",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 40.597734,
       "lon": 17.87009,
       "city": "",
@@ -22936,7 +22903,7 @@
     },
     {
       "name": "Brindisi",
-      "brand": "",
+      "brand": "Energy",
       "lat": 40.598622,
       "lon": 17.966853,
       "city": "",
@@ -22973,7 +22940,7 @@
     },
     {
       "name": "Brindisi",
-      "brand": "",
+      "brand": "Distributore Metano",
       "lat": 40.6245,
       "lon": 17.9488,
       "city": "",
@@ -23007,7 +22974,7 @@
     },
     {
       "name": "San Pancrazio Salentino",
-      "brand": "",
+      "brand": "Stazione di Servizio Menga Petroli a",
       "lat": 40.431271,
       "lon": 17.839671,
       "city": "",
@@ -23044,7 +23011,7 @@
     },
     {
       "name": "Torre Santa Susanna",
-      "brand": "",
+      "brand": "Torre Santa Susanna",
       "lat": 40.465938,
       "lon": 17.728524,
       "city": "",
@@ -23075,7 +23042,7 @@
     },
     {
       "name": "Cellino San Marco",
-      "brand": "",
+      "brand": "Menga Petroli / Metano",
       "lat": 40.478749,
       "lon": 17.981225,
       "city": "",
@@ -23112,7 +23079,7 @@
     },
     {
       "name": "San Vito dei Normanni",
-      "brand": "",
+      "brand": "VITO",
       "lat": 40.637967,
       "lon": 17.689532,
       "city": "",
@@ -23149,7 +23116,7 @@
     },
     {
       "name": "Ceglie Messapica",
-      "brand": "",
+      "brand": "Menga Petroli",
       "lat": 40.628126,
       "lon": 17.525254,
       "city": "",
@@ -23186,7 +23153,7 @@
     },
     {
       "name": "Martina Franca",
-      "brand": "",
+      "brand": "Pompe Bianche",
       "lat": 40.692527,
       "lon": 17.398672,
       "city": "",
@@ -23217,7 +23184,7 @@
     },
     {
       "name": "Montemesola",
-      "brand": "",
+      "brand": "Gas station menga oils",
       "lat": 40.572768,
       "lon": 17.334817,
       "city": "",
@@ -23254,7 +23221,7 @@
     },
     {
       "name": "Taranto",
-      "brand": "",
+      "brand": "Energas",
       "lat": 40.464121,
       "lon": 17.328437,
       "city": "",
@@ -23288,7 +23255,7 @@
     },
     {
       "name": "Martina Franca",
-      "brand": "",
+      "brand": "RAN",
       "lat": 40.717891,
       "lon": 17.331152,
       "city": "",
@@ -23314,7 +23281,7 @@
     },
     {
       "name": "Locorotondo",
-      "brand": "",
+      "brand": "Agip",
       "lat": 40.759825,
       "lon": 17.311541,
       "city": "",
@@ -23346,7 +23313,7 @@
     },
     {
       "name": "Taranto",
-      "brand": "",
+      "brand": "Eni",
       "lat": 40.487445,
       "lon": 17.222001,
       "city": "",
@@ -23383,7 +23350,6 @@
     },
     {
       "name": "Ηγουμενίτσα",
-      "brand": "",
       "lat": 39.488486,
       "lon": 20.27776,
       "city": "",
@@ -23421,7 +23387,7 @@
     },
     {
       "name": "Ιωάννινα",
-      "brand": "",
+      "brand": "Ιωάννινα",
       "lat": 39.620361,
       "lon": 20.850093,
       "city": "",
@@ -23447,7 +23413,7 @@
     },
     {
       "name": "Πάτρα",
-      "brand": "",
+      "brand": "Πάτρα",
       "lat": 38.277234,
       "lon": 21.764755,
       "city": "",
@@ -23485,7 +23451,7 @@
     },
     {
       "name": "Ψαθόπυργος",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 38.325211,
       "lon": 21.867029,
       "city": "",
@@ -23523,7 +23489,7 @@
     },
     {
       "name": "Ψαθόπυργος",
-      "brand": "",
+      "brand": "EKO",
       "lat": 38.324326,
       "lon": 21.870733,
       "city": "",
@@ -23561,7 +23527,7 @@
     },
     {
       "name": "Μέγαρα",
-      "brand": "",
+      "brand": "AVIN",
       "lat": 37.995064,
       "lon": 23.366386,
       "city": "",
@@ -23599,7 +23565,7 @@
     },
     {
       "name": "Μέγαρα",
-      "brand": "",
+      "brand": "AVIN",
       "lat": 37.995634,
       "lon": 23.365355,
       "city": "",
@@ -23637,7 +23603,7 @@
     },
     {
       "name": "Μαγούλα",
-      "brand": "",
+      "brand": "ελίν - ΜΑΣΣΑΛΗΣ Θ. - ΠΙΠΟΓΛΟΥ Ν. - Φ",
       "lat": 38.074563,
       "lon": 23.532173,
       "city": "",
@@ -23675,7 +23641,7 @@
     },
     {
       "name": "Άγιος Ιωάννης Ρέντης",
-      "brand": "",
+      "brand": "EKO - Kritikos Michalis",
       "lat": 37.975223,
       "lon": 23.67031,
       "city": "",
@@ -23713,7 +23679,7 @@
     },
     {
       "name": "Περιστέρι",
-      "brand": "",
+      "brand": "Περιστέρι",
       "lat": 38.022799,
       "lon": 23.694388,
       "city": "",
@@ -23751,7 +23717,7 @@
     },
     {
       "name": "Ηλιούπολη",
-      "brand": "",
+      "brand": "Ηλιούπολη",
       "lat": 37.930337,
       "lon": 23.759029,
       "city": "",
@@ -23789,7 +23755,7 @@
     },
     {
       "name": "Νέα Φιλαδέλφεια",
-      "brand": "",
+      "brand": "EKO",
       "lat": 38.041153,
       "lon": 23.734821,
       "city": "",
@@ -23827,7 +23793,7 @@
     },
     {
       "name": "Χαϊδάρι",
-      "brand": "",
+      "brand": "Petrogaz & CNG Station Chaidari",
       "lat": 38.011111,
       "lon": 23.646661,
       "city": "",
@@ -23865,7 +23831,7 @@
     },
     {
       "name": "Αγία Παρασκευή",
-      "brand": "",
+      "brand": "Shell",
       "lat": 38.011345,
       "lon": 23.812764,
       "city": "",
@@ -23903,7 +23869,7 @@
     },
     {
       "name": "Ασπρόπυργος",
-      "brand": "",
+      "brand": "Ασπρόπυργος",
       "lat": 38.034834,
       "lon": 23.594666,
       "city": "",
@@ -23941,7 +23907,7 @@
     },
     {
       "name": "Άνω Λιόσια",
-      "brand": "",
+      "brand": "Άνω Λιόσια",
       "lat": 38.093644,
       "lon": 23.69292,
       "city": "",
@@ -23970,7 +23936,7 @@
     },
     {
       "name": "Ανθούσα",
-      "brand": "",
+      "brand": "Ανθούσα",
       "lat": 38.012353,
       "lon": 23.868697,
       "city": "",
@@ -23999,7 +23965,7 @@
     },
     {
       "name": "Κηφισιά",
-      "brand": "",
+      "brand": "Fisikon",
       "lat": 38.077356,
       "lon": 23.812949,
       "city": "",
@@ -24037,7 +24003,7 @@
     },
     {
       "name": "Παιανία",
-      "brand": "",
+      "brand": "Παιανία",
       "lat": 37.945321,
       "lon": 23.867311,
       "city": "",
@@ -24075,7 +24041,7 @@
     },
     {
       "name": "Σχηματάρι",
-      "brand": "",
+      "brand": "AS 24",
       "lat": 38.366682,
       "lon": 23.537614,
       "city": "",
@@ -24113,7 +24079,7 @@
     },
     {
       "name": "Σχηματάρι",
-      "brand": "",
+      "brand": "ΕΚΟ",
       "lat": 38.367575,
       "lon": 23.537094,
       "city": "",
@@ -24151,7 +24117,7 @@
     },
     {
       "name": "Χαλκίδα",
-      "brand": "",
+      "brand": "Χαλκίδα",
       "lat": 38.455308,
       "lon": 23.611892,
       "city": "",
@@ -24189,7 +24155,7 @@
     },
     {
       "name": "Λαμία",
-      "brand": "",
+      "brand": "Fisikon",
       "lat": 38.900551,
       "lon": 22.500314,
       "city": "",
@@ -24227,7 +24193,7 @@
     },
     {
       "name": "Βόλος",
-      "brand": "",
+      "brand": "Βόλος",
       "lat": 39.368012,
       "lon": 22.921343,
       "city": "",
@@ -24265,7 +24231,7 @@
     },
     {
       "name": "Λάρισα",
-      "brand": "",
+      "brand": "EKO",
       "lat": 39.632843,
       "lon": 22.439307,
       "city": "",
@@ -24303,7 +24269,7 @@
     },
     {
       "name": "Λάρισα",
-      "brand": "",
+      "brand": "ελίν ITALMETANO-HELLAS Α.Ε.",
       "lat": 39.617185,
       "lon": 22.387562,
       "city": "",
@@ -24341,7 +24307,7 @@
     },
     {
       "name": "Μακρυχώρι",
-      "brand": "",
+      "brand": "ΕΚΟ",
       "lat": 39.814936,
       "lon": 22.50851,
       "city": "",
@@ -24379,7 +24345,7 @@
     },
     {
       "name": "Μακρυχώρι",
-      "brand": "",
+      "brand": "EKO",
       "lat": 39.814361,
       "lon": 22.507146,
       "city": "",
@@ -24417,7 +24383,7 @@
     },
     {
       "name": "Κοζάνη",
-      "brand": "",
+      "brand": "Fisikon",
       "lat": 40.329532,
       "lon": 21.788877,
       "city": "",
@@ -24455,7 +24421,7 @@
     },
     {
       "name": "Βέροια",
-      "brand": "",
+      "brand": "Fisikon",
       "lat": 40.507225,
       "lon": 22.225931,
       "city": "",
@@ -24493,7 +24459,7 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
+      "brand": "EKO",
       "lat": 40.641475,
       "lon": 22.9286,
       "city": "",
@@ -24531,7 +24497,7 @@
     },
     {
       "name": "Σταυρούπολη",
-      "brand": "",
+      "brand": "Σταυρούπολη",
       "lat": 40.67751,
       "lon": 22.93645,
       "city": "",
@@ -24569,7 +24535,7 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
+      "brand": "Shell",
       "lat": 40.661384,
       "lon": 22.863232,
       "city": "",
@@ -24607,7 +24573,6 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
       "lat": 40.578153,
       "lon": 22.980726,
       "city": "",
@@ -24645,7 +24610,7 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
+      "brand": "Καύσιμα Κολοκυθάς Βενζινάδικο, Θεσσα",
       "lat": 40.665036,
       "lon": 22.850549,
       "city": "",
@@ -24683,7 +24648,7 @@
     },
     {
       "name": "Νέα Μαγνησία",
-      "brand": "",
+      "brand": "Νέα Μαγνησία",
       "lat": 40.68922,
       "lon": 22.850075,
       "city": "",
@@ -24721,7 +24686,7 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
+      "brand": "EKO",
       "lat": 40.541072,
       "lon": 22.98817,
       "city": "",
@@ -24759,7 +24724,7 @@
     },
     {
       "name": "Θεσσαλονίκη",
-      "brand": "",
+      "brand": "Θεσσαλονίκη",
       "lat": 40.683518,
       "lon": 22.798091,
       "city": "",
@@ -24785,7 +24750,7 @@
     },
     {
       "name": "Ξάνθη",
-      "brand": "",
+      "brand": "Ξάνθη",
       "lat": 41.12636,
       "lon": 24.903195,
       "city": "",
@@ -24816,7 +24781,6 @@
     },
     {
       "name": "Κομοτηνή",
-      "brand": "",
       "lat": 41.108713,
       "lon": 25.413932,
       "city": "",

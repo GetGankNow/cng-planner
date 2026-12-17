@@ -808,7 +808,11 @@ function priceDealForStop(from, row, opts) {
 
 function formatPriceDeal(deal, here) {
   var alt = deal.alt;
-  var name = alt.name + (alt.street ? " · " + alt.street : "");
+  var brand = stationBrand(alt);
+  var name;
+  if (brand && alt.street) name = brand + " · " + alt.street;
+  else if (brand && alt.name) name = brand + " · " + alt.name;
+  else name = (alt.name || "") + (alt.street ? " · " + alt.street : "");
   var save = "Save ~€" + Math.round(deal.net);
   var prices = "€" + deal.priceAlt.toFixed(2) + "/kg vs €" + deal.priceHere.toFixed(2) + "/kg here";
   if (deal.kind === "petrol_bridge") {
@@ -1686,6 +1690,29 @@ function stationKey(s) {
   return s.lat.toFixed(5) + "," + s.lon.toFixed(5);
 }
 
+/** Brand label for list/map headings (brand field, else short googleName). */
+function stationBrand(s) {
+  if (!s) return "";
+  var b = String(s.brand || "").trim();
+  if (b) return b;
+  var gn = String(s.googleName || "").trim();
+  if (gn && gn.length <= 40) return gn;
+  return "";
+}
+
+/** "ENI · Brenner Autobahn" or city · street fallback. */
+function stationHeading(s) {
+  if (!s) return "";
+  var brand = stationBrand(s);
+  var place = String(s.name || "").trim();
+  var street = String(s.street || "").trim();
+  if (brand) {
+    var rest = street || place;
+    return esc(brand) + (rest ? " · " + esc(rest) : "");
+  }
+  return esc(place) + (street ? " · " + esc(street) : "");
+}
+
 var lastPlacesError = "";
 
 function placesAttrDiv() {
@@ -2040,7 +2067,7 @@ function buildNextHopHtml(r, stopIdx) {
   var cngReserveKm = nextList.cngReserveKm;
   var petrolReserveKm = nextList.petrolReserveKm;
 
-  var hopHtml = "<strong>After refill at " + esc(r.s.name) + (r.s.street ? " · " + esc(r.s.street) : "") + "</strong>";
+  var hopHtml = "<strong>After refill at " + stationHeading(r.s) + "</strong>";
   hopHtml += '<p class="meta">Arrive ~' + esc(fmtEta(etaHere)) + " · " + esc(openHere.label);
   if (openHere.text) hopHtml += " · " + esc(openHere.text.slice(0, 120));
   hopHtml += "<br>Leave with " + Math.round(tank) + " km CNG + " + Math.round(petrolLeft) + " km petrol after ~" +
@@ -2064,7 +2091,7 @@ function buildNextHopHtml(r, stopIdx) {
     var etaNext = new Date(afterRefillAt.getTime() + driveMinutes(n.d, speed) * 60000);
     var openNext = stationOpenAt(n.s, etaNext);
     var leftPct = tank > 0 ? (n.cngLeft / tank) * 100 : 0;
-    hopHtml += '<p class="hop-line"><strong>Next:</strong> ' + esc(n.s.name) + (n.s.street ? " · " + esc(n.s.street) : "");
+    hopHtml += '<p class="hop-line"><strong>Next:</strong> ' + stationHeading(n.s);
     hopHtml += " · " + n.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaNext));
     hopHtml += " · " + esc(openNext.label);
     if (n.fuel === "petrol-bridge") {
@@ -2119,7 +2146,7 @@ function buildNextHopHtml(r, stopIdx) {
         var etaAlt = new Date(afterRefillAt.getTime() + driveMinutes(alt.d, speed) * 60000);
         var openAlt = stationOpenAt(alt.s, etaAlt);
         if (openAlt.open === true) {
-          hopHtml += '<p class="hop-line"><strong>Open alternative:</strong> ' + esc(alt.s.name) +
+          hopHtml += '<p class="hop-line"><strong>Open alternative:</strong> ' + stationHeading(alt.s) +
             " · " + alt.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaAlt)) +
             (alt.fuel === "petrol-bridge" ? " · petrol bridge ~" + Math.ceil(alt.petrolNeeded) + " km" :
               " · CNG left ~" + alt.cngLeft.toFixed(0) + " km") + "</p>";
@@ -2205,10 +2232,12 @@ function render(list) {
   box.className = "list";
   box.innerHTML = filtered.map(function (r, i) {
     const s = r.s;
-    const title = esc(s.name) + (s.street ? " · " + esc(s.street) : "");
+    const title = stationHeading(s);
     const openWhen = r.eta instanceof Date ? r.eta : now;
     const openSt = (r.openAt && r.eta) ? r.openAt : stationOpenAt(s, openWhen);
     const pills = [];
+    var brand = stationBrand(s);
+    if (brand) pills.push('<span class="pill">' + esc(brand) + "</span>");
     pills.push(openPill(openSt));
     if (noTollExit(s)) pills.push('<span class="pill ok">' + esc(tollLabel(s)) + "</span>");
     else pills.push('<span class="pill off">' + esc(tollLabel(s)) + "</span>");
@@ -2698,7 +2727,7 @@ function buildFullItineraryHtml(plan, dest) {
     var openLab = (r.openAt && r.openAt.label) || "Hours unknown";
     var custom = !!(plan.overrides && plan.overrides[i]);
     html += '<p class="hop-line"><strong>Stop ' + (i + 1) + " · +" + r.alongKm.toFixed(0) + " km:</strong> " +
-      esc(r.s.name) + (r.s.street ? " · " + esc(r.s.street) : "");
+      stationHeading(r.s);
     if (custom) html += ' <span class="pill custom">Custom</span>';
     html += "<br>Leg " + r.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(r.eta)) + " · " + esc(openLab);
     if (r.fuel === "petrol-bridge") {
@@ -3500,7 +3529,7 @@ function renderLeaflet(pos, list) {
     var s = r.s;
     var hwyLabel = tollLabel(s);
     var stopUrl = lastRoute ? addStopMapsUrl(lastRoute.origin, s, lastRoute.dest) : mapsUrl(s);
-    var html = "<strong>" + (i + 1) + ". " + esc(s.name) + "</strong><br>" +
+    var html = "<strong>" + (i + 1) + ". " + stationHeading(s) + "</strong><br>" +
       esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
       "<br>" + (r.alongKm != null ? ("Along " + r.alongKm.toFixed(0) + " km") : (r.d.toFixed(0) + " km")) +
       " · " + esc(hwyLabel) +
@@ -3642,7 +3671,7 @@ function renderGoogle(pos, list) {
       }
     });
     var info = new google.maps.InfoWindow({
-      content: "<div style='color:#111;max-width:240px'><strong>" + (i + 1) + ". " + esc(s.name) +
+      content: "<div style='color:#111;max-width:240px'><strong>" + (i + 1) + ". " + stationHeading(s) +
         "</strong><br>" + esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
         "<br>" + r.d.toFixed(0) + " km · " + esc(hwyLabel) +
         (s.miseHighway ? "<br>" + esc(s.miseHighway + (s.miseName ? " · " + s.miseName : "")) : "") +
@@ -4077,6 +4106,8 @@ assert "Use cheaper stop" in html
 assert "{ userPick: true }" in html
 assert "leafletReady" in html
 assert "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" in html
+assert "stationHeading" in html
+assert "stationBrand" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html

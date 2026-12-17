@@ -178,6 +178,138 @@ def http_json(url: str, timeout: int = 30) -> object:
         return json.loads(resp.read().decode("utf-8"))
 
 
+_BRAND_TOKEN = re.compile(
+    r"\b(aral|esso|shell|agip|eni|omv|avia|bp|total(?:energies)?|q8|gutmann|"
+    r"jet|orinox|star|hem|westfalen|bft|tamoil|ip|api|fisikon|sefe|verbio|"
+    r"tankpool24|globus|bayaria|bavaria)\b",
+    re.I,
+)
+_BRAND_SPECIAL = {
+    "eni": "ENI",
+    "omv": "OMV",
+    "bp": "BP",
+    "q8": "Q8",
+    "ip": "IP",
+    "api": "API",
+    "agip": "Agip",
+    "aral": "Aral",
+    "esso": "Esso",
+    "shell": "Shell",
+    "avia": "AVIA",
+    "total": "TotalEnergies",
+    "totalenergies": "TotalEnergies",
+    "gutmann": "Gutmann",
+    "fisikon": "Fisikon",
+    "sefe": "SEFE",
+    "verbio": "VERBIO",
+    "tankpool24": "tankpool24",
+    "bavaria": "BAVARIA",
+    "bayaria": "BAVARIA",
+}
+_FUELFLASH_BRANDS: list[str] | None = None
+
+
+def load_fuelflash_brands() -> list[str]:
+    """Brand taxonomy from Fuel Flash APK config (not live prices)."""
+    global _FUELFLASH_BRANDS
+    if _FUELFLASH_BRANDS is not None:
+        return _FUELFLASH_BRANDS
+    path = ROOT / "apk" / "fuelflash_brands.json"
+    if not path.exists():
+        _FUELFLASH_BRANDS = []
+        return _FUELFLASH_BRANDS
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        brands = [str(b).strip() for b in (data.get("brands") or []) if str(b).strip()]
+    except (OSError, json.JSONDecodeError, TypeError):
+        brands = []
+    # longest first so "TotalEnergies Autohof" wins over "TOTAL"
+    brands.sort(key=len, reverse=True)
+    _FUELFLASH_BRANDS = brands
+    return _FUELFLASH_BRANDS
+
+
+def match_fuelflash_brand(text: str) -> str:
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    # Prefer exact / whole-token matches; skip 1–2 letter brands ("T") that false-hit.
+    for brand in load_fuelflash_brands():
+        b = brand.strip()
+        if len(b) < 3:
+            continue
+        if re.search(rf"(?<![A-Za-z0-9]){re.escape(b)}(?![A-Za-z0-9])", raw, re.I):
+            return b
+    return ""
+
+
+_JUNK_BRANDS = {
+    "t",
+    "sb",
+    "go",
+    "ed",
+    "na",
+    "n/a",
+    "tankstelle",
+    "station",
+    "cng",
+    "unknown",
+    "petrol",
+    "gas station",
+}
+
+
+def normalize_brand(raw: str) -> str:
+    text = (raw or "").strip()
+    if not text or len(text) < 3:
+        return ""
+    if text.lower() in _JUNK_BRANDS:
+        return ""
+    ff = match_fuelflash_brand(text)
+    if ff and len(ff) >= 3 and ff.lower() not in _JUNK_BRANDS:
+        return ff
+    m = _BRAND_TOKEN.search(text)
+    if m:
+        key = m.group(1).lower()
+        return _BRAND_SPECIAL.get(key, m.group(1).title())
+    # Google / Bandiera labels that are already short brand names
+    if len(text) <= 36 and "\n" not in text and text.lower() not in _JUNK_BRANDS:
+        return text
+    clipped = text[:36].rstrip(" -–,/")
+    return "" if len(clipped) < 3 or clipped.lower() in _JUNK_BRANDS else clipped
+
+
+def infer_station_brand(s: dict) -> str:
+    # Prefer place/feed names over a previously stored weak brand
+    for key in ("googleName", "name", "brand"):
+        b = normalize_brand(str(s.get(key) or ""))
+        if not b:
+            continue
+        if match_fuelflash_brand(b) or _BRAND_TOKEN.search(b):
+            return normalize_brand(b)
+    for key in ("googleName", "brand", "name"):
+        b = normalize_brand(str(s.get(key) or ""))
+        if b:
+            return b
+    return ""
+
+
+def sync_station_brands(stations: list[dict]) -> int:
+    n = 0
+    load_fuelflash_brands()
+    for s in stations:
+        brand = infer_station_brand(s)
+        prev = (s.get("brand") or "").strip()
+        if brand != prev:
+            if brand:
+                s["brand"] = brand
+            else:
+                s.pop("brand", None)
+            n += 1
+    print(f"Station brands set/updated: {n}")
+    return n
+
+
 def load_mimit() -> dict[int, dict]:
     anag: dict[int, dict] = {}
     with (PRICES / "anagrafica.csv").open(encoding="utf-8", errors="replace", newline="") as f:
@@ -189,6 +321,7 @@ def load_mimit() -> dict[int, dict]:
                     "lat": float(row["Latitudine"]),
                     "lon": float(row["Longitudine"]),
                     "name": (row.get("Nome Impianto") or "").strip(),
+                    "brand": normalize_brand(row.get("Bandiera") or ""),
                 }
             except (KeyError, TypeError, ValueError):
                 continue
@@ -336,6 +469,8 @@ def match_it(stations: list[dict], mimit: dict[int, dict]) -> tuple[int, int, in
         s["priceVendor"] = "Prezzi Benzina / Petroly"
         s["priceUpdated"] = best.get("dt") or date.today().isoformat()
         s["priceMatchM"] = round(best_d, 1)
+        if best.get("brand"):
+            s["brand"] = best["brand"]
         if "petrol" in best:
             s["hasPetrol"] = True
             s["petrolPrice"] = f"{best['petrol']:.3f} €/L"
@@ -419,6 +554,7 @@ def load_tankerkoenig() -> list[dict]:
                     "lon": float(s["lng"]),
                     "petrol": petrol,
                     "grade": grade,
+                    "brand": normalize_brand(s.get("brand") or s.get("name") or ""),
                 }
             )
     print(f"TankerKönig cached: {len(out)}")
@@ -454,6 +590,8 @@ def match_de_petrol(stations: list[dict], tk: list[dict]) -> int:
         s["petrolSelf"] = True
         s["petrolSource"] = "TankerKönig"
         s["petrolMatchM"] = round(best_d, 1)
+        if best.get("brand") and not (s.get("brand") or "").strip():
+            s["brand"] = best["brand"]
         n += 1
     print(f"TankerKönig petrol matches: {n}")
     return n
@@ -987,6 +1125,9 @@ def match_spritpreisrechner(
                     "area_only": False,
                     "recovered": True,
                 }
+                brand = normalize_brand(empty.get("name") or "")
+                if brand and not (s.get("brand") or "").strip():
+                    s["brand"] = brand
                 print(
                     f"  E-Control recovered CNG @ {s.get('name')}: "
                     f"{empty.get('name')} {empty.get('address')} "
@@ -1057,6 +1198,7 @@ def main() -> None:
     gr_petrol, _gr_cng_ignored = match_gr_prices(stations, gr)
     de_petrol = match_de_petrol(stations, load_tankerkoenig())
     at_petrol, at_gas, at_meta = match_spritpreisrechner(stations)
+    sync_station_brands(stations)
 
     # --- CNG: every feed → freshest plausible wins ---
     all_cands = gather_cng_candidates(

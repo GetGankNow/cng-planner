@@ -20,6 +20,7 @@ Consumer apps do **not** expose public APIs. This planner hits the **same offici
 | **Prezzi Benzina** | IT | Metano + Benzina | MIMIT Osservaprezzi daily CSV |
 | **Rifuel** / **TankyTank** / **Petroly** (IT) | IT | Metano + Benzina fallback | Same MIMIT data via [mappacarburanti.it](https://mappacarburanti.it) CSV |
 | **gibgas** | EU | CNG locations + prices | Commercial; not wired (no free API) |
+| **Fuel Flash** (fuelflash.eu / Benzinpreis-Blitz) | DE/AT/IT/… | Aggregator UI only | APK 1.40.4 → private `api.benzinpreis-blitz.de/app/v10` + `x-api-key` (not for planner). Redistributes MTS-K / E-Control / national feeds. Brand taxonomy from APK `config.json` → `apk/fuelflash_brands.json`. |
 | **mycar.net / tanken24.at** | AT | Mirror E-Control | Same 1.744 Matrei figure once recovered; not a separate fresher feed |
 
 ## Matrei A13 lesson (Dec 2026)

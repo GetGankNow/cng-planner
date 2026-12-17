@@ -3,6 +3,7 @@ apk/**
 !apk/refresh_feeds.py
 !apk/PRICE-SOURCES.md
 !apk/VENDOR-APK-FINDINGS.md
+!apk/fuelflash_brands.json
 *.apk
 *.har
 .env
