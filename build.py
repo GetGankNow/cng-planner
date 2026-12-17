@@ -2886,12 +2886,14 @@ document.getElementById("routeAlongBtn").onclick = function () {
   var el = document.getElementById(id);
   if (!el) return;
   el.addEventListener("change", function () {
+    // Plan full trip is only a flag for the next “CNG along route” tap — never auto-run
+    if (id === "planFullTrip") return;
     if (!lastPos) return;
     var fullOn = !!(document.getElementById("planFullTrip") && document.getElementById("planFullTrip").checked);
     // Re-route when an along-route plan is active and inputs that affect it change
-    var rerouteIds = { cngKm: 1, petrolKm: 1, reserve: 1, mode: 1, corridorKm: 1, planFullTrip: 1 };
+    var rerouteIds = { cngKm: 1, petrolKm: 1, reserve: 1, mode: 1, corridorKm: 1 };
     if (lastRoute && lastRoute.dest) {
-      if (rerouteIds[id] || (fullOn && (id === "avgSpeed" || id === "openOnly"))) {
+      if (rerouteIds[id] || (fullOn && lastItinerary && (id === "avgSpeed" || id === "openOnly"))) {
         runAlongRoute(lastPos, lastRoute.dest).catch(function (err) {
           setStatus((err && err.message) || "Along-route refresh failed.");
         });
