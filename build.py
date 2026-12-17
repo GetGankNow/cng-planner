@@ -417,11 +417,6 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         <option value="1">Hide closed</option>
       </select>
     </div>
-    <div class="btns">
-      <button type="button" id="saveRangeBtn">Save</button>
-      <button type="button" id="clearRangeBtn">Reset</button>
-    </div>
-    <p class="footer-note">Saved in this browser. Tap the Range header to hide.</p>
     <details class="map-key" id="mapsKeyPanel">
       <summary>Google Maps API key</summary>
       <div class="row" style="display:block;padding:0 16px 8px">
@@ -433,6 +428,11 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
       </div>
       <p class="footer-note">Hidden when the password server injects the key.</p>
     </details>
+    <div class="btns">
+      <button type="button" id="saveRangeBtn">Save</button>
+      <button type="button" id="clearRangeBtn">Reset</button>
+    </div>
+    <p class="footer-note">Saved in this browser. Tap the Range header to hide.</p>
   </details>
 
   <div class="section-label">Along route</div>
