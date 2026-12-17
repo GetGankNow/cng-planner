@@ -891,30 +891,100 @@ function scrollHopIntoView() {
   }
 }
 
-/** After refill: pick a stop you reach with ~reserve% of CNG remaining still left. */
-function nextAfterRefillCandidates(from, tankKm, reservePct, preferHighway) {
+/**
+ * After refill: burn most of the CNG tank down to reserve%, then optionally
+ * petrol (also keeping reserve%) if no CNG sits near end-of-CNG range.
+ */
+function nextAfterRefillCandidates(from, tankKm, petrolKm, reservePct, preferHighway) {
   var tank = Math.max(0, +tankKm || 0);
+  var petrol = Math.max(0, +petrolKm || 0);
   var reserve = Math.max(0, Math.min(50, +reservePct || 0));
-  var targetLeft = tank * (reserve / 100); // e.g. 5% of CNG remaining field
-  var maxD = Math.max(0, tank - targetLeft);
+  var cngReserveKm = tank * (reserve / 100);
+  var petrolReserveKm = petrol * (reserve / 100);
+  var cngUsable = Math.max(0, tank - cngReserveKm);
+  var petrolUsable = Math.max(0, petrol - petrolReserveKm);
+  var totalUsable = cngUsable + petrolUsable;
   var selfKey = stationKey(from);
-  var out = [];
+  var cngOnly = [];
+  var withPetrol = [];
+
   for (var i = 0; i < STATIONS.length; i++) {
     var s = STATIONS[i];
     if (stationKey(s) === selfKey) continue;
     var d = havKm(from, s);
-    if (!(d > 1) || d > maxD + 0.5) continue;
-    var left = Math.max(0, tank - d);
-    var score = -Math.abs(left - targetLeft) * 1000; // match ~reserve% left on arrival
-    score += d; // tie-break: farther is fine when equally close to target
+    if (!(d > 1) || d > totalUsable + 0.5) continue;
+
+    var fuel, cngLeft, petrolNeeded, petrolLeftArr;
+    if (d <= cngUsable + 0.5) {
+      fuel = "cng";
+      cngLeft = Math.max(0, tank - d);
+      petrolNeeded = 0;
+      petrolLeftArr = petrol;
+    } else {
+      fuel = "petrol-bridge";
+      cngLeft = cngReserveKm; // hit CNG reserve, then petrol
+      petrolNeeded = Math.max(0, d - cngUsable);
+      petrolLeftArr = Math.max(0, petrol - petrolNeeded);
+    }
+
+    var cngUsedFrac = cngUsable > 0 ? Math.min(1, (tank - cngLeft) / cngUsable) : 0;
+    var score = 0;
+    if (fuel === "cng") {
+      // Prefer arriving with ~reserve% CNG left (use most of tank)
+      score = 1e9 - Math.abs(cngLeft - cngReserveKm) * 1000 + d;
+    } else {
+      // Prefer farther bridges that still keep petrol reserve
+      score = 1e6 + d * 10 - Math.abs(petrolLeftArr - petrolReserveKm) * 5;
+    }
     if (preferHighway) {
       if (s.tollAccess === "on_network") score += 40;
       else if (s.tollAccess === "no_toll") score += 10;
       else if (s.tollAccess === "exit_reenter") score -= 25;
     }
-    out.push({ s: s, d: d, left: left, targetLeft: targetLeft, score: score });
+
+    var row = {
+      s: s, d: d, fuel: fuel,
+      cngLeft: cngLeft, petrolNeeded: petrolNeeded, petrolLeft: petrolLeftArr,
+      cngUsedFrac: cngUsedFrac, cngReserveKm: cngReserveKm, petrolReserveKm: petrolReserveKm,
+      cngUsable: cngUsable, petrolUsable: petrolUsable, totalUsable: totalUsable,
+      score: score
+    };
+    if (fuel === "cng") cngOnly.push(row);
+    else withPetrol.push(row);
   }
-  out.sort(function (a, b) { return b.score - a.score || b.d - a.d; });
+
+  cngOnly.sort(function (a, b) { return b.score - a.score || b.d - a.d; });
+  withPetrol.sort(function (a, b) { return b.score - a.score || b.d - a.d; });
+
+  var bestCng = cngOnly[0] || null;
+  var usesMostTank = !!(bestCng && bestCng.cngUsedFrac >= 0.75); // ≥75% of usable CNG
+  var out = [];
+
+  if (usesMostTank) {
+    out = cngOnly.slice();
+  } else {
+    // No CNG near end of tank — only stretch with petrol if it reaches meaningfully farther
+    var stretch = withPetrol.filter(function (p) {
+      return !bestCng || p.d >= bestCng.d + 25;
+    });
+    if (stretch.length) {
+      out = stretch.concat(cngOnly);
+      out.forEach(function (row, idx) {
+        if (row.fuel === "petrol-bridge") row.score += 5e8 - idx;
+      });
+      out.sort(function (a, b) { return b.score - a.score || b.d - a.d; });
+    } else {
+      out = cngOnly.slice();
+    }
+  }
+
+  out.usesMostTank = usesMostTank;
+  out.bestCngOnly = bestCng;
+  out.cngUsable = cngUsable;
+  out.petrolUsable = petrolUsable;
+  out.totalUsable = totalUsable;
+  out.cngReserveKm = cngReserveKm;
+  out.petrolReserveKm = petrolReserveKm;
   return out;
 }
 
@@ -926,36 +996,68 @@ function buildNextHopHtml(r) {
   // Post-refill tank = CNG remaining field (user's tank / how full they leave)
   var tank = +document.getElementById("cngKm").value;
   if (!isFinite(tank) || tank <= 0) tank = (META.defaults && META.defaults.cngKmFull) || 370;
-  var targetLeft = tank * (Math.max(0, reserve) / 100);
   var now = new Date();
   var etaHere = new Date(now.getTime() + driveMinutes(r.d, speed) * 60000);
   var openHere = stationOpenAt(r.s, etaHere);
   if (r.fuel === "petrol-bridge") petrolLeft = Math.max(0, petrolLeft - r.petrolNeeded);
   var afterRefillAt = new Date(etaHere.getTime() + REFILL_MIN * 60000);
-  var nextList = nextAfterRefillCandidates(r.s, tank, reserve, prefer);
+  var nextList = nextAfterRefillCandidates(r.s, tank, petrolLeft, reserve, prefer);
+  var cngUsable = nextList.cngUsable;
+  var petrolUsable = nextList.petrolUsable;
+  var totalUsable = nextList.totalUsable;
+  var cngReserveKm = nextList.cngReserveKm;
+  var petrolReserveKm = nextList.petrolReserveKm;
 
   var hopHtml = "<strong>After refill at " + esc(r.s.name) + (r.s.street ? " · " + esc(r.s.street) : "") + "</strong>";
   hopHtml += '<p class="meta">Arrive ~' + esc(fmtEta(etaHere)) + " · " + esc(openHere.label);
   if (openHere.text) hopHtml += " · " + esc(openHere.text.slice(0, 120));
-  hopHtml += "<br>Leave with " + Math.round(tank) + " km CNG (CNG remaining) after ~" + REFILL_MIN +
-    " min refill · aim to arrive with ~" + Math.round(targetLeft) + " km left (" + reserve + "%)</p>";
+  hopHtml += "<br>Leave with " + Math.round(tank) + " km CNG + " + Math.round(petrolLeft) + " km petrol after ~" +
+    REFILL_MIN + " min refill<br>Usable with " + reserve + "% reserve: CNG ~" + Math.round(cngUsable) +
+    " km · petrol ~" + Math.round(petrolUsable) + " km · total ~" + Math.round(totalUsable) + " km</p>";
 
   if (!nextList.length) {
-    hopHtml += '<p class="hop-line">No further CNG within ' + Math.round(tank - targetLeft) +
-      " km (tank minus " + reserve + "% reserve) from here.</p>";
+    hopHtml += '<p class="hop-line">No further CNG within total usable range (~' + Math.round(totalUsable) +
+      " km) from here.</p>";
   } else {
     var n = nextList[0];
     var etaNext = new Date(afterRefillAt.getTime() + driveMinutes(n.d, speed) * 60000);
     var openNext = stationOpenAt(n.s, etaNext);
-    var leftKm = Math.max(0, tank - n.d);
-    var leftPct = tank > 0 ? (leftKm / tank) * 100 : 0;
+    var leftPct = tank > 0 ? (n.cngLeft / tank) * 100 : 0;
     hopHtml += '<p class="hop-line"><strong>Next:</strong> ' + esc(n.s.name) + (n.s.street ? " · " + esc(n.s.street) : "");
     hopHtml += " · " + n.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaNext));
     hopHtml += " · " + esc(openNext.label);
-    hopHtml += "<br>CNG left on arrival ~" + leftKm.toFixed(0) + " km (" + leftPct.toFixed(0) + "% of " +
-      Math.round(tank) + " km — target " + reserve + "%)";
+    if (n.fuel === "petrol-bridge") {
+      hopHtml += "<br>CNG down to reserve (~" + n.cngLeft.toFixed(0) + " km / " + leftPct.toFixed(0) +
+        "%), then ~" + Math.ceil(n.petrolNeeded) + " km petrol · petrol left ~" +
+        n.petrolLeft.toFixed(0) + " km (reserve ~" + Math.round(petrolReserveKm) + " km)";
+    } else {
+      hopHtml += "<br>CNG left on arrival ~" + n.cngLeft.toFixed(0) + " km (" + leftPct.toFixed(0) +
+        "% of " + Math.round(tank) + " — target " + reserve + "% / ~" + Math.round(cngReserveKm) + " km)";
+    }
     if (openNext.open === false) hopHtml += '<br><span style="color:var(--sys-red)">Likely closed at arrival — pick another stop or arrive earlier.</span>';
     hopHtml += "</p>";
+
+    if (!nextList.usesMostTank) {
+      var bestCng = nextList.bestCngOnly;
+      if (bestCng) {
+        hopHtml += '<p class="hop-line" style="color:var(--sys-orange, #FF9500)">No CNG near end of tank — best CNG-only is ' +
+          bestCng.d.toFixed(0) + " km (uses " + Math.round(bestCng.cngUsedFrac * 100) +
+          "% of usable CNG). ";
+        if (n.fuel === "petrol-bridge") {
+          hopHtml += "Going further with petrol bridge (keeping " + reserve + "% petrol reserve).";
+        } else if (petrolUsable > 1) {
+          hopHtml += "Petrol usable ~" + Math.round(petrolUsable) +
+            " km could stretch total to ~" + Math.round(totalUsable) + " km, but no CNG in that band.";
+        } else {
+          hopHtml += "Add petrol range to stretch past this cluster.";
+        }
+        hopHtml += "</p>";
+      } else if (n.fuel === "petrol-bridge") {
+        hopHtml += '<p class="hop-line" style="color:var(--sys-orange, #FF9500)">No CNG within CNG usable range — next stop needs ~' +
+          Math.ceil(n.petrolNeeded) + " km petrol after CNG reserve.</p>";
+      }
+    }
+
     if (openNext.open === false) {
       for (var i = 1; i < nextList.length; i++) {
         var alt = nextList[i];
@@ -964,7 +1066,8 @@ function buildNextHopHtml(r) {
         if (openAlt.open === true) {
           hopHtml += '<p class="hop-line"><strong>Open alternative:</strong> ' + esc(alt.s.name) +
             " · " + alt.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(etaAlt)) +
-            " · left ~" + Math.max(0, tank - alt.d).toFixed(0) + " km</p>";
+            (alt.fuel === "petrol-bridge" ? " · petrol bridge ~" + Math.ceil(alt.petrolNeeded) + " km" :
+              " · CNG left ~" + alt.cngLeft.toFixed(0) + " km") + "</p>";
           break;
         }
       }
