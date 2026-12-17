@@ -532,7 +532,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
     </div>
   </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZsMN4qlbv32uBAVcUyW6ZgRuMQ=" crossorigin=""></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 /*__GMAPS_INJECT__*/
 const META = __META__;
@@ -871,7 +871,8 @@ function priceDealHtml(deal, stopIdx) {
       actions =
         '<div class="deal-actions">' +
           '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
-          '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
+          '" data-alt-key="' + esc(altKey) +
+          '" onclick="return window.cngUseCheaperStop(event,this)">Use cheaper stop</button>' +
         "</div>";
     }
   }
@@ -887,6 +888,24 @@ function findStationByKey(key) {
   if (!key) return null;
   for (var i = 0; i < STATIONS.length; i++) {
     if (stationKey(STATIONS[i]) === key) return STATIONS[i];
+  }
+  // Tolerant parse of "lat,lon" if fixed-precision key drifted
+  var parts = String(key).split(",");
+  if (parts.length === 2) {
+    var lat = parseFloat(parts[0]);
+    var lon = parseFloat(parts[1]);
+    if (isFinite(lat) && isFinite(lon)) {
+      var best = null;
+      var bestD = 1e9;
+      for (var j = 0; j < STATIONS.length; j++) {
+        var d = Math.abs(STATIONS[j].lat - lat) + Math.abs(STATIONS[j].lon - lon);
+        if (d < bestD) {
+          bestD = d;
+          best = STATIONS[j];
+        }
+      }
+      if (best && bestD < 0.0002) return best;
+    }
   }
   return null;
 }
@@ -930,14 +949,79 @@ function itineraryLegContext(plan, stopIdx) {
   };
 }
 
-function buildForcedStopRow(station, ctx) {
+/**
+ * Build a hop for an explicit user pick (Use cheaper stop).
+ * Matches priceDealForStop reachability: air distance from the previous stop /
+ * origin, not strict corridor polyline distance (which rejected most deal alts).
+ */
+function buildUserPickStopRow(station, ctx) {
+  if (!lastRoute || !lastRoute.path || !station) return { error: "unreachable" };
+  var fromPos = ctx.fromPos || lastRoute.origin || lastPos;
+  if (!fromPos) return { error: "unreachable" };
+
+  var air = havKm(fromPos, station);
+  var cngU = usable(ctx.tank, ctx.reserve);
+  var petU = usable(ctx.petrolLeft, ctx.reserve);
+  if (!(air > 1)) return { error: "not_ahead" };
+  if (air > cngU + petU + 1) return { error: "unreachable" };
+
+  var cum = buildPathCumKm(lastRoute.path);
+  var proj = projectOnRoute(lastRoute.path, cum, station);
+  var routeKm = lastRoute.distanceKm || 0;
+  var alongKm = proj.alongKm;
+  // Keep stop ordered after the previous one on the route timeline
+  if (!(alongKm > ctx.fromAlong + 1)) {
+    alongKm = ctx.fromAlong + Math.max(air, 2);
+  }
+  if (routeKm > 0) {
+    alongKm = Math.min(alongKm, Math.max(ctx.fromAlong + 2, routeKm - 2.5));
+  }
+  if (!(alongKm > ctx.fromAlong + 1)) return { error: "not_ahead" };
+  if (routeKm > 0 && alongKm >= routeKm - 2) return { error: "past_destination" };
+
+  var fuel = air <= cngU + 0.5 ? "cng" : "petrol-bridge";
+  var petrolNeeded = fuel === "petrol-bridge" ? Math.max(0, air - cngU) : 0;
+  var cngReserveKm = ctx.tank * (ctx.reserve / 100);
+  var petrolReserveKm = ctx.petrolLeft * (ctx.reserve / 100);
+  var hop = {
+    s: station,
+    d: Math.max(air, alongKm - ctx.fromAlong),
+    alongKm: alongKm,
+    offKm: proj.offKm,
+    fuel: fuel,
+    petrolNeeded: petrolNeeded,
+    petrolLeftAfter: Math.max(0, ctx.petrolLeft - petrolNeeded),
+    cngLeft: fuel === "cng" ? Math.max(0, ctx.tank - air) : cngReserveKm,
+    cngUsedFrac: cngU > 0 ? Math.min(1, (fuel === "cng" ? air : cngU) / cngU) : 0,
+    cngUsable: cngU,
+    petrolUsable: petU,
+    totalUsable: cngU + petU,
+    cngReserveKm: cngReserveKm,
+    petrolReserveKm: petrolReserveKm,
+    hwy: station.highwayScore >= 50,
+    noExit: noTollExit(station),
+    score: 0,
+    userPick: true
+  };
+  var eta = new Date(ctx.leaveAt.getTime() + driveMinutes(hop.d, ctx.speed) * 60000);
+  hop.eta = eta;
+  hop.openAt = stationOpenAt(hop.s, eta);
+  hop.legFromAlong = ctx.fromAlong;
+  hop.leaveAt = ctx.leaveAt;
+  hop.airKm = lastRoute.origin ? havKm(lastRoute.origin, hop.s) : air;
+  return { hop: hop };
+}
+
+function buildForcedStopRow(station, ctx, opts) {
+  opts = opts || {};
+  if (opts.userPick) return buildUserPickStopRow(station, ctx);
+
   if (!lastRoute || !lastRoute.path || !station) return null;
   var cum = buildPathCumKm(lastRoute.path);
   var proj = projectOnRoute(lastRoute.path, cum, station);
   var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
-  // User picks (cheaper-stop CTA) may sit further off the polyline than auto planning
-  if (proj.offKm > Math.max(corridorKm * 2, 40)) return { error: "too_far_off_route" };
-  if (!(proj.alongKm > ctx.fromAlong + 1)) return { error: "not_ahead" };
+  if (proj.offKm > Math.max(corridorKm, 12)) return { error: "too_far_off_route" };
+  if (!(proj.alongKm > ctx.fromAlong + 5)) return { error: "not_ahead" };
   if (lastRoute.distanceKm > 0 && proj.alongKm >= lastRoute.distanceKm - 2) {
     return { error: "past_destination" };
   }
@@ -949,9 +1033,8 @@ function buildForcedStopRow(station, ctx) {
     noExit: noTollExit(station)
   };
   var hop = scoreCorridorHop(
-    cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer, 1
+    cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer
   );
-  // Deals use air distance; winding routes make along-leg longer — fall back to air reachability
   if (!hop && ctx.fromPos) {
     var air = havKm(ctx.fromPos, station);
     var cngU = usable(ctx.tank, ctx.reserve);
@@ -1024,11 +1107,16 @@ function recomputeItineraryTail(plan, fromIdx) {
     // After an override at fromIdx-1, autoKeys for later indices still refer to original plan
     if (plan.overrides && plan.overrides[j]) wantKey = plan.overrides[j];
     var st = findStationByKey(wantKey) || plan.stops[j].s;
+    var fromPos = lastRoute.origin;
+    if (kept.length && kept[kept.length - 1] && kept[kept.length - 1].s) {
+      fromPos = kept[kept.length - 1].s;
+    }
     var ctx = {
       speed: speed,
       reserve: reserve,
       prefer: prefer,
       fromAlong: along,
+      fromPos: fromPos,
       tank: tank,
       petrolLeft: petrolLeft,
       leaveAt: leaveAt
@@ -1254,100 +1342,156 @@ function refreshItineraryUi(msg) {
   lastList = lastItinerary.stops;
   showNextHop(buildFullItineraryHtml(lastItinerary, lastRoute && lastRoute.dest));
   render(lastList);
-  if (lastPos) renderMap(lastPos, lastList);
+  if (lastPos) {
+    try {
+      renderMap(lastPos, lastList);
+    } catch (err) {
+      console.warn("renderMap after itinerary update", err);
+    }
+  }
   if (msg) setStatus(msg);
 }
 
+function overrideFeedback(msg, ok) {
+  setStatus(msg);
+  var hop = document.getElementById("nextHop");
+  if (!hop) return;
+  var el = hop.querySelector(".override-msg");
+  if (!el) {
+    el = document.createElement("p");
+    el.className = "override-msg";
+    hop.insertBefore(el, hop.firstChild);
+  }
+  el.textContent = msg;
+  el.style.cssText = ok
+    ? "margin:0 0 10px;font:600 14px/1.3 var(--font);color:var(--sys-green)"
+    : "margin:0 0 10px;font:600 14px/1.3 var(--font);color:var(--sys-red,#FF3B30)";
+}
+
 function applyItineraryStopOverride(stopIdx, altKey) {
-  if (!lastItinerary || !lastRoute || !lastItinerary.stops) {
-    setStatus("Plan a full trip first.");
-    return false;
-  }
-  stopIdx = +stopIdx;
-  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) {
-    setStatus("That stop is no longer on the trip plan.");
-    return false;
-  }
-  var alt = findStationByKey(altKey);
-  if (!alt) {
-    setStatus("Could not find that alternative station.");
-    return false;
-  }
-  ensureItineraryAutoSnapshot(lastItinerary);
-  if (stationKey(lastItinerary.stops[stopIdx].s) === stationKey(alt)) {
-    setStatus("That station is already stop " + (stopIdx + 1) + ".");
-    return false;
-  }
-  // Don't pick a station already used on another stop
-  for (var i = 0; i < lastItinerary.stops.length; i++) {
-    if (i === stopIdx) continue;
-    if (stationKey(lastItinerary.stops[i].s) === stationKey(alt)) {
-      setStatus("That station is already stop " + (i + 1) + ".");
+  try {
+    if (!lastItinerary || !lastRoute || !lastItinerary.stops) {
+      overrideFeedback("Plan a full trip first (enable Plan full trip, then route).", false);
       return false;
     }
-  }
-  var ctx = itineraryLegContext(lastItinerary, stopIdx);
-  var built = buildForcedStopRow(alt, ctx);
-  if (!built || !built.hop) {
-    var why = (built && built.error) || "unreachable";
-    var hint = {
-      too_far_off_route: "too far off the corridor",
-      not_ahead: "not ahead of the previous stop on the route",
-      past_destination: "at/past the destination",
-      unreachable: "not reachable with current CNG/petrol from the previous stop"
-    }[why] || why;
-    setStatus("Cannot use that stop: " + hint + ".");
+    stopIdx = +stopIdx;
+    if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) {
+      overrideFeedback("That stop is no longer on the trip plan.", false);
+      return false;
+    }
+    var alt = findStationByKey(altKey);
+    if (!alt) {
+      overrideFeedback("Could not find that alternative station in the dataset.", false);
+      return false;
+    }
+    ensureItineraryAutoSnapshot(lastItinerary);
+    if (stationKey(lastItinerary.stops[stopIdx].s) === stationKey(alt)) {
+      overrideFeedback("That station is already stop " + (stopIdx + 1) + ".", false);
+      return false;
+    }
+    if (altUsedOnOtherStop(stopIdx, stationKey(alt))) {
+      for (var i = 0; i < lastItinerary.stops.length; i++) {
+        if (i !== stopIdx && stationKey(lastItinerary.stops[i].s) === stationKey(alt)) {
+          overrideFeedback("That station is already stop " + (i + 1) + ".", false);
+          return false;
+        }
+      }
+    }
+    var ctx = itineraryLegContext(lastItinerary, stopIdx);
+    var built = buildForcedStopRow(alt, ctx, { userPick: true });
+    if (!built || !built.hop) {
+      var why = (built && built.error) || "unreachable";
+      var hint = {
+        too_far_off_route: "too far off the corridor",
+        not_ahead: "not ahead of the previous stop on the route",
+        past_destination: "at/past the destination",
+        unreachable: "not reachable with current CNG/petrol from the previous stop"
+      }[why] || why;
+      overrideFeedback("Cannot use that stop: " + hint + ".", false);
+      return false;
+    }
+    lastItinerary.stops[stopIdx] = built.hop;
+    lastItinerary.overrides[stopIdx] = stationKey(alt);
+    var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
+    var msg = "Stop " + (stopIdx + 1) + " set to " + (alt.name || "alternative");
+    if (result && result.replannedFrom != null) {
+      msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
+    }
+    if (!lastItinerary.destReachable) msg += " · warning: destination may not be reachable";
+    refreshItineraryUi(msg);
+    overrideFeedback(msg, true);
+    return true;
+  } catch (err) {
+    console.error("applyItineraryStopOverride", err);
+    overrideFeedback("Could not apply cheaper stop: " + ((err && err.message) || err), false);
     return false;
   }
-  lastItinerary.stops[stopIdx] = built.hop;
-  lastItinerary.overrides[stopIdx] = stationKey(alt);
-  var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
-  var msg = "Stop " + (stopIdx + 1) + " set to " + (alt.name || "alternative");
-  if (result && result.replannedFrom != null) {
-    msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
-  }
-  if (!lastItinerary.destReachable) msg += " · warning: destination may not be reachable";
-  refreshItineraryUi(msg);
-  return true;
 }
 
 function revertItineraryStop(stopIdx) {
-  if (!lastItinerary || !lastItinerary.stops) return false;
-  stopIdx = +stopIdx;
-  ensureItineraryAutoSnapshot(lastItinerary);
-  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.autoKeys.length) {
-    setStatus("Nothing to revert for that stop.");
+  try {
+    if (!lastItinerary || !lastItinerary.stops) return false;
+    stopIdx = +stopIdx;
+    ensureItineraryAutoSnapshot(lastItinerary);
+    if (!(stopIdx >= 0) || stopIdx >= lastItinerary.autoKeys.length) {
+      overrideFeedback("Nothing to revert for that stop.", false);
+      return false;
+    }
+    if (!lastItinerary.overrides || !lastItinerary.overrides[stopIdx]) {
+      overrideFeedback("Stop " + (stopIdx + 1) + " is already the auto pick.", false);
+      return false;
+    }
+    var autoKey = lastItinerary.autoKeys[stopIdx];
+    var autoSt = findStationByKey(autoKey);
+    if (!autoSt) {
+      overrideFeedback("Original auto stop is no longer in the dataset.", false);
+      return false;
+    }
+    delete lastItinerary.overrides[stopIdx];
+    var ctx = itineraryLegContext(lastItinerary, stopIdx);
+    var built = buildForcedStopRow(autoSt, ctx, { userPick: true });
+    if (!built || !built.hop) {
+      overrideFeedback("Could not restore auto stop (now unreachable from previous stop).", false);
+      return false;
+    }
+    lastItinerary.stops[stopIdx] = built.hop;
+    var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
+    var msg = "Stop " + (stopIdx + 1) + " restored to auto pick";
+    if (result && result.replannedFrom != null) {
+      msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
+    }
+    refreshItineraryUi(msg);
+    overrideFeedback(msg, true);
+    return true;
+  } catch (err) {
+    console.error("revertItineraryStop", err);
+    overrideFeedback("Could not revert stop: " + ((err && err.message) || err), false);
     return false;
   }
-  if (!lastItinerary.overrides || !lastItinerary.overrides[stopIdx]) {
-    setStatus("Stop " + (stopIdx + 1) + " is already the auto pick.");
-    return false;
-  }
-  var autoKey = lastItinerary.autoKeys[stopIdx];
-  var autoSt = findStationByKey(autoKey);
-  if (!autoSt) {
-    setStatus("Original auto stop is no longer in the dataset.");
-    return false;
-  }
-  delete lastItinerary.overrides[stopIdx];
-  var ctx = itineraryLegContext(lastItinerary, stopIdx);
-  var built = buildForcedStopRow(autoSt, ctx);
-  if (!built || !built.hop) {
-    setStatus("Could not restore auto stop (now unreachable from previous stop).");
-    return false;
-  }
-  lastItinerary.stops[stopIdx] = built.hop;
-  var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
-  var msg = "Stop " + (stopIdx + 1) + " restored to auto pick";
-  if (result && result.replannedFrom != null) {
-    msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
-  }
-  refreshItineraryUi(msg);
-  return true;
 }
 
+window.cngUseCheaperStop = function (e, btn) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!btn) return false;
+  applyItineraryStopOverride(btn.getAttribute("data-stop-idx"), btn.getAttribute("data-alt-key"));
+  return false;
+};
+
+window.cngRevertStop = function (e, btn) {
+  if (e) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  if (!btn) return false;
+  revertItineraryStop(btn.getAttribute("data-stop-idx"));
+  return false;
+};
+
 function bindItineraryAltButtons(root) {
-  // Kept for call sites; clicks are handled by document delegation below.
+  // Kept for call sites; clicks use onclick + document delegation.
   if (!root) return;
 }
 
@@ -1356,6 +1500,8 @@ document.addEventListener("click", function (e) {
   if (!t || !t.closest) return;
   var useBtn = t.closest("button.use-alt");
   if (useBtn) {
+    // Inline onclick already handles when present; this covers older markup.
+    if (useBtn.getAttribute("onclick")) return;
     e.preventDefault();
     e.stopPropagation();
     applyItineraryStopOverride(
@@ -1366,6 +1512,7 @@ document.addEventListener("click", function (e) {
   }
   var revBtn = t.closest("button.revert-stop");
   if (revBtn) {
+    if (revBtn.getAttribute("onclick")) return;
     e.preventDefault();
     e.stopPropagation();
     revertItineraryStop(revBtn.getAttribute("data-stop-idx"));
@@ -2116,7 +2263,8 @@ function render(list) {
     }
     var sel = selectedStationKey && selectedStationKey === stationKey(s);
     var revertBtn = isCustom
-      ? '<button type="button" class="revert-stop" data-stop-idx="' + origIdx + '">Use auto stop</button>'
+      ? '<button type="button" class="revert-stop" data-stop-idx="' + origIdx +
+        '" onclick="return window.cngRevertStop(event,this)">Use auto stop</button>'
       : "";
     return '<div class="station' + (sel ? " selected" : "") + '" data-idx="' + origIdx + '">' +
       "<h2>" + (i + 1) + ". " + title + "</h2>" +
@@ -2569,7 +2717,7 @@ function buildFullItineraryHtml(plan, dest) {
     }
     if (custom) {
       html += '<div class="deal-actions"><button type="button" class="revert-stop" data-stop-idx="' +
-        i + '">Use auto stop</button></div>';
+        i + '" onclick="return window.cngRevertStop(event,this)">Use auto stop</button></div>';
     }
     html += "</p>";
     var deal = priceDealForStop(dealOriginForRow(r, i, plan.stops), r, dealOptsForRow(r, i, plan.stops));
@@ -3292,7 +3440,11 @@ function drawRouteOnGoogle(path) {
     map: googleMap
   });
 }
+function leafletReady() {
+  return typeof L !== "undefined" && L && L.map;
+}
 function ensureLeaflet() {
+  if (!leafletReady()) throw new Error("Leaflet failed to load");
   if (leafletMap) return leafletMap;
   leafletMap = L.map("map", { zoomControl: true, attributionControl: true });
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -3312,6 +3464,12 @@ function ensureLeaflet() {
   return leafletMap;
 }
 function renderLeaflet(pos, list) {
+  if (!leafletReady()) {
+    showMapCard();
+    updateMapMeta("Map library unavailable — trip list still works", pos, list);
+    setStatus("OpenStreetMap/Leaflet failed to load — trip plan is still updated.");
+    return;
+  }
   showMapCard();
   showSearchHere(false);
   var map = ensureLeaflet();
@@ -3909,9 +4067,16 @@ assert "deal-text" in html
 assert "use-alt" in html
 assert "altUsedOnOtherStop" in html
 assert "applyItineraryStopOverride" in html
+assert "buildUserPickStopRow" in html
+assert "cngUseCheaperStop" in html
+assert "cngRevertStop" in html
+assert "overrideFeedback" in html
 assert "planFullItineraryFromAlong" in html
 assert 'closest("button.use-alt")' in html
 assert "Use cheaper stop" in html
+assert "{ userPick: true }" in html
+assert "leafletReady" in html
+assert "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
