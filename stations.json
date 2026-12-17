@@ -3,8 +3,8 @@
   "cngKg": 17.3,
   "petrolL": 9,
   "defaults": {
-    "cngKmFull": 370,
-    "petrolKmFull": 140,
+    "cngKmFull": 400,
+    "petrolKmFull": 120,
     "cngPer100": 4.7,
     "petrolPer100": 6.0,
     "reservePct": 5

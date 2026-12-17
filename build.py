@@ -356,11 +356,11 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
     <div class="row">
       <div class="field">
         <label for="cngKm">CNG remaining</label>
-        <input id="cngKm" type="number" inputmode="decimal" min="0" max="600" step="1" value="370" />
+        <input id="cngKm" type="number" inputmode="decimal" min="0" max="600" step="1" value="400" />
       </div>
       <div class="field">
         <label for="petrolKm">Petrol remaining</label>
-        <input id="petrolKm" type="number" inputmode="decimal" min="0" max="200" step="1" value="140" />
+        <input id="petrolKm" type="number" inputmode="decimal" min="0" max="200" step="1" value="120" />
       </div>
     </div>
     <div class="field-row">
@@ -376,7 +376,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
     </div>
     <div class="field-row">
       <label for="avgSpeed">Avg speed (km/h)</label>
-      <input id="avgSpeed" type="number" inputmode="decimal" min="40" max="130" step="5" value="85" />
+      <input id="avgSpeed" type="number" inputmode="decimal" min="40" max="130" step="5" value="110" />
     </div>
     <div class="field-row">
       <label for="openOnly">Open now only</label>
@@ -1047,7 +1047,7 @@ function buildNextHopHtml(r) {
   var prefer = document.getElementById("mode").value === "highway";
   // Post-refill tank = CNG remaining field (user's tank / how full they leave)
   var tank = +document.getElementById("cngKm").value;
-  if (!isFinite(tank) || tank <= 0) tank = (META.defaults && META.defaults.cngKmFull) || 370;
+  if (!isFinite(tank) || tank <= 0) tank = (META.defaults && META.defaults.cngKmFull) || 400;
   var now = new Date();
   var etaHere = new Date(now.getTime() + driveMinutes(r.d, speed) * 60000);
   var openHere = stationOpenAt(r.s, etaHere);
