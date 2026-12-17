@@ -437,24 +437,24 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
 
   <div class="section-label">Along route</div>
   <div class="group">
-    <div class="place-search-wrap" id="startSearchWrap">
+    <form class="place-search-wrap" id="startSearchWrap" action="#" method="get">
       <label for="startQuery">Start point</label>
       <div class="place-search-row">
         <input id="startQuery" class="place-query" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
           placeholder="e.g. Athens, Igoumenitsa" />
-        <button type="button" id="startSearchBtn" class="place-search-btn">Search</button>
+        <button type="submit" id="startSearchBtn" class="place-search-btn">Search</button>
       </div>
-    </div>
+    </form>
     <p id="startPicked" class="place-picked"></p>
     <div id="startResults" class="place-results" role="listbox" aria-label="Start point matches"></div>
-    <div class="place-search-wrap" id="destSearchWrap">
+    <form class="place-search-wrap" id="destSearchWrap" action="#" method="get">
       <label for="destQuery">Destination</label>
       <div class="place-search-row">
         <input id="destQuery" class="place-query" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
           placeholder="e.g. Bari port, Ancona" />
-        <button type="button" id="destSearchBtn" class="place-search-btn">Search</button>
+        <button type="submit" id="destSearchBtn" class="place-search-btn">Search</button>
       </div>
-    </div>
+    </form>
     <p id="destPicked" class="place-picked"></p>
     <div id="destResults" class="place-results" role="listbox" aria-label="Destination matches"></div>
     <div class="field-row">
@@ -2168,15 +2168,44 @@ function placesTextSearchNew(q) {
   });
 }
 
+function withTimeout(promise, ms, label) {
+  return new Promise(function (resolve, reject) {
+    var settled = false;
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      reject(new Error("timeout " + (label || "request")));
+    }, ms);
+    promise.then(function (v) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(v);
+    }, function (err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
 function searchDestinationGoogle(q) {
-  // New Places first (what new Cloud projects can enable), then text search, then geocode
+  // New Places first (what new Cloud projects can enable), then text search, then geocode.
+  // If Places is permission-denied, skip further Google calls — OSM fallback is faster.
   return placesAutocompleteGoogle(q)
     .catch(function (e1) {
       lastGooglePlacesError = (e1 && e1.message) || String(e1);
+      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+        return Promise.reject(e1);
+      }
       return placesTextSearchNew(q);
     })
     .catch(function (e2) {
       lastGooglePlacesError = (e2 && e2.message) || lastGooglePlacesError || String(e2);
+      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+        return Promise.reject(e2);
+      }
       return geocodeGoogle(q);
     });
 }
@@ -2186,19 +2215,25 @@ function searchDestination(q) {
   q = String(q || "").trim();
   if (q.length < 2) return Promise.resolve([]);
   lastGooglePlacesError = "";
-  // Maps JS can work while Places/Geocoding are REQUEST_DENIED on the same key.
+  // Always have OSM ready — Maps JS can load while Places/Geocoding are denied on the same key.
+  var osmP = geocodeOpenStreet(q);
   if (googlePlacesBlocked || !getMapsKey()) {
-    return geocodeOpenStreet(q);
+    return osmP;
   }
-  return ensureGoogleMaps()
-    .then(function () { return searchDestinationGoogle(q); })
-    .catch(function (err) {
-      lastGooglePlacesError = lastGooglePlacesError || ((err && err.message) || String(err));
-      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
-        googlePlacesBlocked = true;
-      }
-      return geocodeOpenStreet(q);
-    });
+  return withTimeout(
+    ensureGoogleMaps().then(function () { return searchDestinationGoogle(q); }),
+    4000,
+    "google-places"
+  ).then(function (hits) {
+    if (hits && hits.length) return hits;
+    return osmP;
+  }).catch(function (err) {
+    lastGooglePlacesError = lastGooglePlacesError || ((err && err.message) || String(err));
+    if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+      googlePlacesBlocked = true;
+    }
+    return osmP;
+  });
 }
 
 function resolvePlaceFromField(kind) {
@@ -2774,6 +2809,7 @@ document.getElementById("manualBtn").onclick = function () {
     var ui = placeUi(kind);
     var input = document.getElementById(ui.queryId);
     var searchBtn = document.getElementById(ui.searchBtnId);
+    var form = input && input.closest ? input.closest("form") : null;
     if (!input) return;
     function runPlaceSearch(q) {
       setStatus("Searching “" + q + "”…");
@@ -2798,7 +2834,15 @@ document.getElementById("manualBtn").onclick = function () {
         setStatus((err && err.message) || (ui.noun + " search failed."));
       });
     }
-    // Typing only clears selection — search runs on Enter / Search button
+    function triggerSearch() {
+      var q = input.value.trim();
+      if (q.length < 2) {
+        setStatus("Type a " + ui.noun + " first.");
+        return;
+      }
+      runPlaceSearch(q);
+    }
+    // Typing only clears selection — search runs on Enter / iOS Search / Search button
     input.addEventListener("input", function () {
       setSelectedPlace(kind, null);
       showPlaceResults(kind, []);
@@ -2806,21 +2850,22 @@ document.getElementById("manualBtn").onclick = function () {
     input.addEventListener("keydown", function (e) {
       if (e.key !== "Enter") return;
       e.preventDefault();
-      var q = input.value.trim();
-      if (q.length < 2) {
-        setStatus("Type a " + ui.noun + " first.");
-        return;
-      }
-      runPlaceSearch(q);
+      triggerSearch();
     });
-    if (searchBtn) {
+    // iPhone keyboard "Search" fires this (not always keydown Enter)
+    input.addEventListener("search", function (e) {
+      e.preventDefault();
+      triggerSearch();
+    });
+    // Form submit covers Enter / Search key + the Search button (type=submit)
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        triggerSearch();
+      });
+    } else if (searchBtn) {
       searchBtn.addEventListener("click", function () {
-        var q = input.value.trim();
-        if (q.length < 2) {
-          setStatus("Type a " + ui.noun + " first.");
-          return;
-        }
-        runPlaceSearch(q);
+        triggerSearch();
       });
     }
   }
