@@ -848,19 +848,13 @@ function dealOptsForRow(r, idx, list) {
   return opts;
 }
 
-/** True when alt can replace itinerary stopIdx on the current route. */
-function altAppliesToStop(stopIdx, alt) {
-  if (!lastItinerary || !lastRoute || !alt) return false;
-  stopIdx = +stopIdx;
-  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) return false;
-  var altKey = stationKey(alt);
-  if (stationKey(lastItinerary.stops[stopIdx].s) === altKey) return false;
+function altUsedOnOtherStop(stopIdx, altKey) {
+  if (!lastItinerary || !lastItinerary.stops || !altKey) return false;
   for (var i = 0; i < lastItinerary.stops.length; i++) {
     if (i === stopIdx) continue;
-    if (stationKey(lastItinerary.stops[i].s) === altKey) return false;
+    if (stationKey(lastItinerary.stops[i].s) === altKey) return true;
   }
-  var built = buildForcedStopRow(alt, itineraryLegContext(lastItinerary, stopIdx));
-  return !!(built && built.hop);
+  return false;
 }
 
 function priceDealHtml(deal, stopIdx) {
@@ -869,15 +863,17 @@ function priceDealHtml(deal, stopIdx) {
   if (
     lastItinerary && lastItinerary.stops &&
     stopIdx != null && stopIdx >= 0 && stopIdx < lastItinerary.stops.length &&
-    deal.alt &&
-    altAppliesToStop(stopIdx, deal.alt)
+    deal.alt
   ) {
     var altKey = stationKey(deal.alt);
-    actions =
-      '<div class="deal-actions">' +
-        '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
-        '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
-      "</div>";
+    var curKey = stationKey(lastItinerary.stops[stopIdx].s);
+    if (altKey !== curKey && !altUsedOnOtherStop(stopIdx, altKey)) {
+      actions =
+        '<div class="deal-actions">' +
+          '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
+          '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
+        "</div>";
+    }
   }
   return (
     '<div class="advice deal">' +
@@ -911,9 +907,11 @@ function itineraryLegContext(plan, stopIdx) {
   var tank = +document.getElementById("cngKm").value || tankFullKm();
   var petrolLeft = +document.getElementById("petrolKm").value || 0;
   var leaveAt = new Date();
+  var fromPos = lastRoute && lastRoute.origin ? lastRoute.origin : lastPos;
   if (stopIdx > 0 && plan.stops[stopIdx - 1]) {
     var prev = plan.stops[stopIdx - 1];
     fromAlong = prev.alongKm;
+    fromPos = prev.s || fromPos;
     tank = tankFullKm();
     petrolLeft = typeof prev.petrolLeftAfter === "number" ? prev.petrolLeftAfter : petrolLeft;
     leaveAt = prev.eta instanceof Date
@@ -925,6 +923,7 @@ function itineraryLegContext(plan, stopIdx) {
     reserve: reserve,
     prefer: prefer,
     fromAlong: fromAlong,
+    fromPos: fromPos,
     tank: tank,
     petrolLeft: petrolLeft,
     leaveAt: leaveAt
@@ -936,9 +935,9 @@ function buildForcedStopRow(station, ctx) {
   var cum = buildPathCumKm(lastRoute.path);
   var proj = projectOnRoute(lastRoute.path, cum, station);
   var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
-  // Explicit user picks get a wider corridor / shorter ahead gap than auto planning
-  if (proj.offKm > Math.max(corridorKm, 22)) return { error: "too_far_off_route" };
-  if (!(proj.alongKm > ctx.fromAlong + 2)) return { error: "not_ahead" };
+  // User picks (cheaper-stop CTA) may sit further off the polyline than auto planning
+  if (proj.offKm > Math.max(corridorKm * 2, 40)) return { error: "too_far_off_route" };
+  if (!(proj.alongKm > ctx.fromAlong + 1)) return { error: "not_ahead" };
   if (lastRoute.distanceKm > 0 && proj.alongKm >= lastRoute.distanceKm - 2) {
     return { error: "past_destination" };
   }
@@ -950,8 +949,37 @@ function buildForcedStopRow(station, ctx) {
     noExit: noTollExit(station)
   };
   var hop = scoreCorridorHop(
-    cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer, 2
+    cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer, 1
   );
+  // Deals use air distance; winding routes make along-leg longer — fall back to air reachability
+  if (!hop && ctx.fromPos) {
+    var air = havKm(ctx.fromPos, station);
+    var cngU = usable(ctx.tank, ctx.reserve);
+    var petU = usable(ctx.petrolLeft, ctx.reserve);
+    if (air > 1 && air <= cngU + petU + 0.5) {
+      var fuel = air <= cngU + 0.5 ? "cng" : "petrol-bridge";
+      var petrolNeeded = fuel === "petrol-bridge" ? Math.max(0, air - cngU) : 0;
+      hop = {
+        s: station,
+        d: Math.max(air, proj.alongKm - ctx.fromAlong),
+        alongKm: proj.alongKm,
+        offKm: proj.offKm,
+        fuel: fuel,
+        petrolNeeded: petrolNeeded,
+        petrolLeftAfter: Math.max(0, ctx.petrolLeft - petrolNeeded),
+        cngLeft: fuel === "cng" ? Math.max(0, ctx.tank - air) : ctx.tank * (ctx.reserve / 100),
+        cngUsedFrac: cngU > 0 ? Math.min(1, (fuel === "cng" ? air : cngU) / cngU) : 0,
+        cngUsable: cngU,
+        petrolUsable: petU,
+        totalUsable: cngU + petU,
+        cngReserveKm: ctx.tank * (ctx.reserve / 100),
+        petrolReserveKm: ctx.petrolLeft * (ctx.reserve / 100),
+        hwy: cand.hwy,
+        noExit: cand.noExit,
+        score: 0
+      };
+    }
+  }
   if (!hop) return { error: "unreachable" };
   var eta = new Date(ctx.leaveAt.getTime() + driveMinutes(hop.d, ctx.speed) * 60000);
   hop.eta = eta;
@@ -3879,10 +3907,11 @@ assert "Use cheaper stop" in html
 assert "Use auto stop" in html
 assert "deal-text" in html
 assert "use-alt" in html
-assert "altAppliesToStop" in html
+assert "altUsedOnOtherStop" in html
 assert "applyItineraryStopOverride" in html
 assert "planFullItineraryFromAlong" in html
 assert 'closest("button.use-alt")' in html
+assert "Use cheaper stop" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
