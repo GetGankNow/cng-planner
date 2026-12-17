@@ -362,6 +362,30 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
       <p class="footer-note">Hidden when the password server injects the key.</p>
     </details>
   </div>
+
+  <div class="section-label">Along route</div>
+  <div class="group">
+    <div class="row">
+      <div class="field">
+        <label for="destLat">Destination lat</label>
+        <input id="destLat" type="number" inputmode="decimal" step="any" placeholder="e.g. 41.12" />
+      </div>
+      <div class="field">
+        <label for="destLon">Destination lon</label>
+        <input id="destLon" type="number" inputmode="decimal" step="any" placeholder="e.g. 16.87" />
+      </div>
+    </div>
+    <div class="field-row">
+      <label for="corridorKm">Corridor width (km)</label>
+      <input id="corridorKm" type="number" inputmode="decimal" min="1" max="25" step="1" value="5" />
+    </div>
+    <div class="field-row" style="border-top:.5px solid var(--separator)">
+      <button type="button" id="routeAlongBtn" class="pick" style="width:100%;margin:8px var(--row-pad-x) 12px;border-radius:12px;padding:12px;background:var(--tint);color:#fff;font:600 16px/1.2 var(--font);border:0;cursor:pointer">
+        CNG along route
+      </button>
+    </div>
+    <p class="footer-note">From your location (or last search) → destination. Filters your CNG list within the corridor, ranked by tank + reserve. Add stop opens Maps with that waypoint. For ferries, set destination to the port (e.g. Igoumenitsa / Bari), not the far city — OSRM is car-only; Google Directions (with your Maps key) handles ferries better.</p>
+  </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>
 
@@ -420,6 +444,15 @@ function mapsUrl(s) {
 function multiMapsUrl(pos, list) {
   const parts = [pos.lat + "," + pos.lon];
   list.slice(0, 8).forEach(function (r) { parts.push(r.s.lat + "," + r.s.lon); });
+  return "https://www.google.com/maps/dir/" + parts.map(encodeURIComponent).join("/");
+}
+/** Origin → stop → destination (Google Maps add-stop style). */
+function addStopMapsUrl(origin, stop, dest) {
+  var parts = [
+    origin.lat + "," + origin.lon,
+    stop.lat + "," + stop.lon,
+    dest.lat + "," + dest.lon
+  ];
   return "https://www.google.com/maps/dir/" + parts.map(encodeURIComponent).join("/");
 }
 function usable(km, reservePct) {
@@ -1124,10 +1157,20 @@ function render(list) {
     if (s.miseHighway) pills.push('<span class="pill">' + esc(s.miseHighway) + "</span>");
     if (r.fuel === "cng") pills.push('<span class="pill ok">Reachable on CNG</span>');
     else pills.push('<span class="pill warn">Need ~' + Math.ceil(r.petrolNeeded) + " km petrol</span>");
-    pills.push('<span class="pill">' + r.d.toFixed(0) + " km</span>");
+    if (r.alongKm != null) {
+      pills.push('<span class="pill">Along route ' + r.alongKm.toFixed(0) + " km</span>");
+      if (r.offKm != null) pills.push('<span class="pill">Detour ' + (r.offKm * 1000).toFixed(0) + " m</span>");
+      if (typeof r.cngLeft === "number") pills.push('<span class="pill">CNG left ~' + r.cngLeft.toFixed(0) + " km</span>");
+    } else {
+      pills.push('<span class="pill">' + r.d.toFixed(0) + " km</span>");
+    }
     if (s.country) pills.push('<span class="pill">' + esc(s.country) + "</span>");
     var advice;
-    if (s.tollNote) {
+    if (r.alongKm != null) {
+      advice = (i === 0 ? "On route: " : "") + "Along-route stop · " +
+        (r.fuel === "cng" ? "CNG only" : ("petrol bridge ~" + Math.ceil(r.petrolNeeded) + " km")) +
+        ". Add stop opens Maps with this waypoint.";
+    } else if (s.tollNote) {
       advice = (i === 0 ? "Recommended: " : "") + s.tollNote;
     } else if (r.fuel === "cng") {
       advice = (i === 0 ? "Recommended: " : "") + "Reachable on CNG only. Select for next-stop plan.";
@@ -1159,7 +1202,10 @@ function render(list) {
         '<button type="button" class="pick" data-pick="' + origIdx + '">' +
           (sel ? "Selected · see plan above" : "Select · next after refill") +
         "</button>" +
-        '<a class="maps" href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Maps</a>' +
+        (lastRoute
+          ? '<a class="maps" href="' + addStopMapsUrl(lastRoute.origin, s, lastRoute.dest) +
+            '" target="_blank" rel="noopener">Add stop in Maps</a>'
+          : '<a class="maps" href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Maps</a>') +
       "</div></div>";
   }).join("");
   box.querySelectorAll("[data-pick]").forEach(function (btn) {
@@ -1170,6 +1216,212 @@ function render(list) {
   });
 }
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
+
+/* ---------- Along-route corridor (dataset + OSRM / Google Directions) ---------- */
+var lastRoute = null; // { origin, dest, path, distanceKm, engine }
+var googleRouteLine = null;
+var CORRIDOR_DEFAULT_KM = 5;
+
+/** Min distance (km) from point to segment a→b (equirectangular). Also returns along-seg t and proj. */
+function distPointToSegKm(p, a, b) {
+  var toRad = Math.PI / 180;
+  var latm = 111.32;
+  var lonm = 111.32 * Math.cos(((a.lat + b.lat + p.lat) / 3) * toRad);
+  var ax = a.lon * lonm, ay = a.lat * latm;
+  var bx = b.lon * lonm, by = b.lat * latm;
+  var px = p.lon * lonm, py = p.lat * latm;
+  var dx = bx - ax, dy = by - ay;
+  var len2 = dx * dx + dy * dy;
+  var t = len2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  var qx = ax + t * dx, qy = ay + t * dy;
+  var ddx = px - qx, ddy = py - qy;
+  return { distKm: Math.sqrt(ddx * ddx + ddy * ddy), t: t, segKm: Math.sqrt(len2) };
+}
+
+function buildPathCumKm(path) {
+  var cum = [0];
+  for (var i = 1; i < path.length; i++) {
+    cum.push(cum[i - 1] + havKm(path[i - 1], path[i]));
+  }
+  return cum;
+}
+
+/** Nearest point on polyline: off-route km + distance along route from origin. */
+function projectOnRoute(path, cum, station) {
+  var best = { offKm: 1e9, alongKm: 0 };
+  for (var i = 0; i < path.length - 1; i++) {
+    var hit = distPointToSegKm(station, path[i], path[i + 1]);
+    if (hit.distKm < best.offKm) {
+      best.offKm = hit.distKm;
+      best.alongKm = cum[i] + hit.t * (cum[i + 1] - cum[i]);
+    }
+  }
+  return best;
+}
+
+function downsamplePath(path, maxPts) {
+  if (path.length <= maxPts) return path;
+  var out = [path[0]];
+  var step = (path.length - 1) / (maxPts - 1);
+  for (var i = 1; i < maxPts - 1; i++) out.push(path[Math.round(i * step)]);
+  out.push(path[path.length - 1]);
+  return out;
+}
+
+function fetchRouteOsrm(origin, dest) {
+  var url = "https://router.project-osrm.org/route/v1/driving/" +
+    origin.lon + "," + origin.lat + ";" + dest.lon + "," + dest.lat +
+    "?overview=full&geometries=geojson";
+  return fetch(url).then(function (res) {
+    if (!res.ok) throw new Error("OSRM HTTP " + res.status);
+    return res.json();
+  }).then(function (data) {
+    if (!data || data.code !== "Ok" || !data.routes || !data.routes[0]) {
+      throw new Error((data && data.code) || "NoRoute");
+    }
+    var coords = data.routes[0].geometry.coordinates || [];
+    var path = coords.map(function (c) { return { lat: c[1], lon: c[0] }; });
+    return {
+      path: downsamplePath(path, 1800),
+      distanceKm: (data.routes[0].distance || 0) / 1000,
+      engine: "OSRM"
+    };
+  });
+}
+
+function fetchRouteGoogle(origin, dest) {
+  return new Promise(function (resolve, reject) {
+    if (!(window.google && google.maps && google.maps.DirectionsService)) {
+      reject(new Error("Google Directions unavailable"));
+      return;
+    }
+    var svc = new google.maps.DirectionsService();
+    svc.route({
+      origin: { lat: origin.lat, lng: origin.lon },
+      destination: { lat: dest.lat, lng: dest.lon },
+      travelMode: google.maps.TravelMode.DRIVING
+    }, function (res, status) {
+      if (status !== "OK" || !res || !res.routes || !res.routes[0]) {
+        reject(new Error("Google Directions: " + status));
+        return;
+      }
+      var path = [];
+      (res.routes[0].overview_path || []).forEach(function (ll) {
+        path.push({ lat: ll.lat(), lon: ll.lng() });
+      });
+      var dist = 0;
+      (res.routes[0].legs || []).forEach(function (leg) {
+        dist += (leg.distance && leg.distance.value) ? leg.distance.value : 0;
+      });
+      resolve({ path: downsamplePath(path, 1800), distanceKm: dist / 1000, engine: "Google" });
+    });
+  });
+}
+
+function fetchDrivingRoute(origin, dest) {
+  // Prefer Google Directions when Maps is loaded (better ferry / toll awareness).
+  // Fall back to public OSRM (no key; car-only, may avoid ferries).
+  var hasGoogle = !!(window.google && google.maps && google.maps.DirectionsService);
+  if (hasGoogle) {
+    return fetchRouteGoogle(origin, dest).catch(function (err1) {
+      return fetchRouteOsrm(origin, dest).catch(function (err2) {
+        throw new Error("Routing failed (" + (err1 && err1.message) + " / " + (err2 && err2.message) + ")");
+      });
+    });
+  }
+  return fetchRouteOsrm(origin, dest).catch(function (err) {
+    throw new Error("Routing failed (" + ((err && err.message) || err) + "). Save a Maps key for Google Directions, or try again.");
+  });
+}
+
+/**
+ * Stations inside corridor width, reachable with CNG+petrol reserves,
+ * ranked toward end-of-usable-CNG along the route (search-along-route style).
+ */
+function rankStationsAlongRoute(origin, path, routeKm, corridorKm, cngKm, petrolKm, reservePct, preferHighway) {
+  var cum = buildPathCumKm(path);
+  var cngU = usable(cngKm, reservePct);
+  var petU = usable(petrolKm, reservePct);
+  var totalU = cngU + petU;
+  var cngReserveKm = Math.max(0, cngKm - cngU);
+  var out = [];
+  for (var i = 0; i < STATIONS.length; i++) {
+    var s = STATIONS[i];
+    var proj = projectOnRoute(path, cum, s);
+    if (proj.offKm > corridorKm) continue;
+    if (proj.alongKm < 1 || proj.alongKm > totalU + 5) continue;
+    // Ignore stations behind start or past dest band
+    if (routeKm > 0 && proj.alongKm > routeKm + 15) continue;
+
+    var fuel = "cng";
+    var petrolNeeded = 0;
+    if (proj.alongKm > cngU) {
+      fuel = "petrol-bridge";
+      petrolNeeded = proj.alongKm - cngU;
+    }
+    var cngLeft = fuel === "cng" ? Math.max(0, cngKm - proj.alongKm) : cngReserveKm;
+    var cngUsedFrac = cngU > 0 ? Math.min(1, (cngKm - cngLeft) / cngU) : 0;
+    var score = -Math.abs(cngLeft - cngReserveKm) * 1000; // prefer ~reserve% left
+    score += proj.alongKm; // farther along route when tied
+    score -= proj.offKm * 40; // prefer closer to road
+    if (fuel === "cng") score += 50000;
+    if (preferHighway) {
+      if (s.tollAccess === "on_network") score += 40;
+      else if (s.tollAccess === "no_toll") score += 10;
+      else if (s.tollAccess === "exit_reenter") score -= 25;
+    }
+    out.push({
+      s: s,
+      d: proj.alongKm, // treat "distance" as along-route for ETA / reserve UI
+      airKm: havKm(origin, s),
+      offKm: proj.offKm,
+      alongKm: proj.alongKm,
+      fuel: fuel,
+      petrolNeeded: petrolNeeded,
+      cngLeft: cngLeft,
+      cngUsedFrac: cngUsedFrac,
+      hwy: s.highwayScore >= 50,
+      noExit: noTollExit(s),
+      score: score
+    });
+  }
+  out.sort(function (a, b) { return b.score - a.score || a.offKm - b.offKm; });
+  return out.slice(0, 16);
+}
+
+function runAlongRoute(origin, dest) {
+  var cng = +document.getElementById("cngKm").value;
+  var petrol = +document.getElementById("petrolKm").value;
+  var reserve = +document.getElementById("reserve").value;
+  var prefer = document.getElementById("mode").value === "highway";
+  var corridor = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
+  setStatus("Routing " + origin.lat.toFixed(3) + "," + origin.lon.toFixed(3) + " → " +
+    dest.lat.toFixed(3) + "," + dest.lon.toFixed(3) + "…");
+  return fetchDrivingRoute(origin, dest).then(function (route) {
+    lastRoute = {
+      origin: origin,
+      dest: dest,
+      path: route.path,
+      distanceKm: route.distanceKm,
+      engine: route.engine
+    };
+    var list = rankStationsAlongRoute(
+      origin, route.path, route.distanceKm, corridor, cng, petrol, reserve, prefer
+    );
+    lastList = list;
+    lastPos = origin;
+    selectedStationKey = null;
+    showNextHop("");
+    var openN = list.filter(function (r) { return stationOpenAt(r.s, new Date()).open === true; }).length;
+    setStatus(route.engine + " · route ~" + route.distanceKm.toFixed(0) + " km · corridor ±" +
+      corridor + " km · " + list.length + " CNG on path · ~" + openN + " open now");
+    render(list);
+    renderMap(origin, list);
+    pendingMapCenter = null;
+    showSearchHere(false);
+    return list;
+  });
+}
 
 /* ---------- Map (Google Maps if key, else Leaflet/OSM) ---------- */
 var lastPos = null;
@@ -1254,6 +1506,26 @@ function clearLeaflet() {
     leafletLayer.clearLayers();
   }
 }
+function drawRouteOnLeaflet(path) {
+  if (!leafletLayer || !path || path.length < 2) return;
+  var latlngs = path.map(function (p) { return [p.lat, p.lon]; });
+  L.polyline(latlngs, { color: "#007AFF", weight: 4, opacity: 0.85 }).addTo(leafletLayer);
+}
+function drawRouteOnGoogle(path) {
+  if (googleRouteLine) {
+    googleRouteLine.setMap(null);
+    googleRouteLine = null;
+  }
+  if (!googleMap || !path || path.length < 2) return;
+  googleRouteLine = new google.maps.Polyline({
+    path: path.map(function (p) { return { lat: p.lat, lng: p.lon }; }),
+    geodesic: true,
+    strokeColor: "#007AFF",
+    strokeOpacity: 0.9,
+    strokeWeight: 4,
+    map: googleMap
+  });
+}
 function ensureLeaflet() {
   if (leafletMap) return leafletMap;
   leafletMap = L.map("map", { zoomControl: true, attributionControl: true });
@@ -1279,11 +1551,21 @@ function renderLeaflet(pos, list) {
   var map = ensureLeaflet();
   clearLeaflet();
   var bounds = [];
+  if (lastRoute && lastRoute.path) {
+    drawRouteOnLeaflet(lastRoute.path);
+    bounds.push([lastRoute.dest.lat, lastRoute.dest.lon]);
+  }
   var youIcon = L.divIcon({ className: "", html: pinHtml("●", "you"), iconSize: [28, 28], iconAnchor: [14, 14] });
   L.marker([pos.lat, pos.lon], { icon: youIcon, title: "You" })
     .bindPopup("<strong>Your position</strong>")
     .addTo(leafletLayer);
   bounds.push([pos.lat, pos.lon]);
+  if (lastRoute && lastRoute.dest) {
+    var destIcon = L.divIcon({ className: "", html: pinHtml("⚑", "you"), iconSize: [28, 28], iconAnchor: [14, 14] });
+    L.marker([lastRoute.dest.lat, lastRoute.dest.lon], { icon: destIcon, title: "Destination" })
+      .bindPopup("<strong>Destination</strong>")
+      .addTo(leafletLayer);
+  }
   list.forEach(function (r, i) {
     var icon = L.divIcon({
       className: "",
@@ -1293,12 +1575,15 @@ function renderLeaflet(pos, list) {
     });
     var s = r.s;
     var hwyLabel = tollLabel(s);
+    var stopUrl = lastRoute ? addStopMapsUrl(lastRoute.origin, s, lastRoute.dest) : mapsUrl(s);
     var html = "<strong>" + (i + 1) + ". " + esc(s.name) + "</strong><br>" +
       esc(s.street || "") + "<br>CNG " + esc(s.price || "—") +
-      "<br>" + r.d.toFixed(0) + " km · " + esc(hwyLabel) +
+      "<br>" + (r.alongKm != null ? ("Along " + r.alongKm.toFixed(0) + " km") : (r.d.toFixed(0) + " km")) +
+      " · " + esc(hwyLabel) +
       (s.miseHighway ? "<br>" + esc(s.miseHighway) : "") +
       "<br>" + (r.fuel === "cng" ? "CNG only" : "needs petrol bridge") +
-      '<br><a href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Directions</a>';
+      '<br><a href="' + stopUrl + '" target="_blank" rel="noopener">' +
+      (lastRoute ? "Add stop in Maps" : "Directions") + "</a>";
     L.marker([s.lat, s.lon], { icon: icon, title: s.name })
       .bindPopup(html)
       .addTo(leafletLayer);
@@ -1311,7 +1596,7 @@ function renderLeaflet(pos, list) {
       else map.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
     });
   }, 50);
-  updateMapMeta("Green = no casello · Orange = exit+reenter toll", pos, list);
+  updateMapMeta(lastRoute ? ("Route · " + lastRoute.engine + " · green = ADS") : "Green = no casello · Orange = exit+reenter toll", pos, list);
 }
 
 function clearGoogleMarkers() {
@@ -1355,7 +1640,19 @@ function renderGoogle(pos, list) {
     });
   }
   clearGoogleMarkers();
+  if (lastRoute && lastRoute.path) drawRouteOnGoogle(lastRoute.path);
+  else drawRouteOnGoogle(null);
   var bounds = new google.maps.LatLngBounds();
+  if (lastRoute && lastRoute.dest) {
+    var destM = new google.maps.Marker({
+      position: { lat: lastRoute.dest.lat, lng: lastRoute.dest.lon },
+      map: googleMap,
+      title: "Destination",
+      label: { text: "⚑", color: "#041018", fontWeight: "700" }
+    });
+    googleMarkers.push(destM);
+    bounds.extend(destM.getPosition());
+  }
   var you = new google.maps.Marker({
     position: { lat: pos.lat, lng: pos.lon },
     map: googleMap,
@@ -1455,6 +1752,7 @@ function run(pos) {
   const prefer = document.getElementById("mode").value === "highway";
   const list = rankStations(pos, cng, petrol, reserve, prefer);
   lastList = list;
+  lastRoute = null; // radius search — clear along-route mode
   selectedStationKey = null;
   showNextHop("");
   var openN = list.filter(function (r) { return stationOpenAt(r.s, new Date()).open === true; }).length;
@@ -1502,7 +1800,32 @@ document.getElementById("manualBtn").onclick = function () {
   if (!isFinite(a) || !isFinite(b)) { setStatus("Invalid coordinates"); return; }
   run({ lat: a, lon: b });
 };
-["cngKm", "petrolKm", "reserve", "mode", "avgSpeed", "openOnly"].forEach(function (id) {
+document.getElementById("routeAlongBtn").onclick = function () {
+  var dLat = +document.getElementById("destLat").value;
+  var dLon = +document.getElementById("destLon").value;
+  if (!isFinite(dLat) || !isFinite(dLon)) {
+    setStatus("Enter destination lat/lon first (e.g. Bari 41.12, 16.87).");
+    return;
+  }
+  var origin = lastPos;
+  function go(o) {
+    runAlongRoute(o, { lat: dLat, lon: dLon }).catch(function (err) {
+      setStatus((err && err.message) || "Along-route search failed.");
+    });
+  }
+  if (origin) { go(origin); return; }
+  setStatus("Getting GPS for route start…");
+  if (!navigator.geolocation) {
+    setStatus("No GPS — Use Location or Enter Coords first, then CNG along route.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function (p) { go({ lat: p.coords.latitude, lon: p.coords.longitude }); },
+    function () { setStatus("GPS failed — Use Location / Enter Coords, then try again."); },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
+  );
+};
+["cngKm", "petrolKm", "reserve", "mode", "avgSpeed", "openOnly", "corridorKm"].forEach(function (id) {
   var el = document.getElementById(id);
   if (!el) return;
   el.addEventListener("change", function () {
@@ -1514,6 +1837,12 @@ document.getElementById("manualBtn").onclick = function () {
           if (stationKey(lastList[i].s) === selectedStationKey) { selectStation(i); break; }
         }
       }
+      return;
+    }
+    if (lastRoute && lastRoute.dest) {
+      runAlongRoute(lastPos, lastRoute.dest).catch(function (err) {
+        setStatus((err && err.message) || "Along-route refresh failed.");
+      });
       return;
     }
     run(lastPos);
