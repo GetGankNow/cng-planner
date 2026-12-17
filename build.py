@@ -352,6 +352,11 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
 
 .place-search-wrap{position:relative;padding:10px var(--row-pad-x) 4px}
 .place-search-wrap > label{display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px}
+.start-gps-row{
+  border-top:0!important;min-height:36px;padding-top:0;padding-bottom:8px;
+}
+.start-gps-row label{font-size:15px;line-height:20px;color:var(--label-2)}
+.place-query:disabled,.place-search-btn:disabled{opacity:.45;cursor:not-allowed}
 .place-search-row{display:flex;gap:8px;align-items:center}
 .place-query{
   flex:1;width:100%;border:0;padding:8px 0;background:transparent;outline:none;
@@ -445,6 +450,10 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         <button type="submit" id="startSearchBtn" class="place-search-btn">Search</button>
       </div>
     </form>
+    <div class="field-row start-gps-row">
+      <label for="startUseGps">Use current location</label>
+      <input id="startUseGps" type="checkbox" />
+    </div>
     <p id="startPicked" class="place-picked"></p>
     <div id="startResults" class="place-results" role="listbox" aria-label="Start point matches"></div>
     <form class="place-search-wrap" id="destSearchWrap" action="#" method="get">
@@ -1890,6 +1899,7 @@ function showDestResults(hits) { showPlaceResults("dest", hits); }
 
 function pickPlaceHit(kind, hit) {
   var ui = placeUi(kind);
+  if (kind === "start") setStartGpsMode(false);
   if (hit.lat != null && hit.lon != null && isFinite(hit.lat) && isFinite(hit.lon)) {
     setSelectedPlace(kind, { lat: hit.lat, lon: hit.lon, label: hit.label });
     if (kind === "start") lastPos = { lat: hit.lat, lon: hit.lon };
@@ -2287,7 +2297,33 @@ function gpsOriginOnce() {
   });
 }
 
+function startUseGpsOn() {
+  var el = document.getElementById("startUseGps");
+  return !!(el && el.checked);
+}
+
+function setStartGpsMode(on) {
+  var box = document.getElementById("startUseGps");
+  var input = document.getElementById("startQuery");
+  var btn = document.getElementById("startSearchBtn");
+  if (box) box.checked = !!on;
+  if (input) input.disabled = !!on;
+  if (btn) btn.disabled = !!on;
+  if (on) {
+    showPlaceResults("start", []);
+    if (input) input.value = "";
+  }
+}
+
 function resolveOrigin() {
+  if (startUseGpsOn()) {
+    return gpsOriginOnce().then(function (o) {
+      o.fromGps = true;
+      setSelectedStart(o);
+      lastPos = { lat: o.lat, lon: o.lon, label: o.label };
+      return o;
+    });
+  }
   if (selectedStart && isFinite(selectedStart.lat) && isFinite(selectedStart.lon)) {
     return Promise.resolve(selectedStart);
   }
@@ -2849,6 +2885,7 @@ document.getElementById("manualBtn").onclick = function () {
     }
     // Typing only clears selection — search runs on Enter / iOS Search / Search button
     input.addEventListener("input", function () {
+      if (kind === "start") setStartGpsMode(false);
       setSelectedPlace(kind, null);
       showPlaceResults(kind, []);
     });
@@ -2876,6 +2913,30 @@ document.getElementById("manualBtn").onclick = function () {
   }
   wire("start");
   wire("dest");
+  var gpsBox = document.getElementById("startUseGps");
+  if (gpsBox) {
+    gpsBox.addEventListener("change", function () {
+      if (gpsBox.checked) {
+        setStartGpsMode(true);
+        setSelectedStart(null);
+        setStatus("Getting current location…");
+        gpsOriginOnce().then(function (o) {
+          if (!startUseGpsOn()) return;
+          o.fromGps = true;
+          setSelectedStart(o);
+          lastPos = { lat: o.lat, lon: o.lon, label: o.label };
+          setStatus("Start · Current location");
+        }).catch(function (err) {
+          setStartGpsMode(false);
+          setStatus((err && err.message) || "GPS failed.");
+        });
+      } else {
+        setStartGpsMode(false);
+        if (selectedStart && selectedStart.fromGps) setSelectedStart(null);
+        setStatus("Start point: search a place, or tick Use current location.");
+      }
+    });
+  }
 })();
 
 document.getElementById("routeAlongBtn").onclick = function () {
@@ -3032,6 +3093,7 @@ assert "corridorStationsSorted" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
+assert "startUseGps" in html
 assert "RANGE_STORAGE" in html
 assert "rangePanel" in html
 assert "searchDestination" in html
