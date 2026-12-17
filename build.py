@@ -283,6 +283,10 @@ input[type=number],input[type=password],input[type=text],select{
 }
 .station-actions .pick{background:var(--tint);color:#fff}
 .station-actions .maps{background:var(--fill);color:var(--tint)}
+.station-actions .use-alt{background:rgba(52,199,89,.18);color:var(--sys-green)}
+.station-actions .revert-stop{background:var(--fill);color:var(--label)}
+.pill.custom{background:rgba(0,122,255,.14);color:var(--tint)}
+.advice.deal .deal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .next-hop{
   display:none;margin:10px var(--list-inset) 0;padding:14px var(--row-pad-x);
   background:var(--surface);border-radius:var(--list-radius);
@@ -828,9 +832,469 @@ function dealOptsForRow(r, idx, list) {
   return opts;
 }
 
-function priceDealHtml(deal) {
+function priceDealHtml(deal, stopIdx) {
   if (!deal || !deal.text) return "";
-  return '<div class="advice deal">' + esc(deal.text) + "</div>";
+  var actions = "";
+  if (
+    lastItinerary && lastItinerary.stops &&
+    stopIdx != null && stopIdx >= 0 && stopIdx < lastItinerary.stops.length &&
+    deal.alt
+  ) {
+    var altKey = stationKey(deal.alt);
+    var curKey = stationKey(lastItinerary.stops[stopIdx].s);
+    if (altKey !== curKey) {
+      actions =
+        '<div class="deal-actions">' +
+          '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
+          '" data-alt-key="' + esc(altKey) + '">Use this cheaper stop</button>' +
+        "</div>";
+    }
+  }
+  return '<div class="advice deal">' + esc(deal.text) + actions + "</div>";
+}
+
+function findStationByKey(key) {
+  if (!key) return null;
+  for (var i = 0; i < STATIONS.length; i++) {
+    if (stationKey(STATIONS[i]) === key) return STATIONS[i];
+  }
+  return null;
+}
+
+function ensureItineraryAutoSnapshot(plan) {
+  if (!plan || !plan.stops) return;
+  if (!plan.autoKeys || plan.autoKeys.length !== plan.stops.length) {
+    plan.autoKeys = plan.stops.map(function (r) { return stationKey(r.s); });
+  }
+  if (!plan.overrides) plan.overrides = {};
+}
+
+function itineraryLegContext(plan, stopIdx) {
+  var speed = +document.getElementById("avgSpeed").value || 110;
+  var reserve = +document.getElementById("reserve").value || 0;
+  var prefer = document.getElementById("mode") && document.getElementById("mode").value === "highway";
+  var fromAlong = 0;
+  var tank = +document.getElementById("cngKm").value || tankFullKm();
+  var petrolLeft = +document.getElementById("petrolKm").value || 0;
+  var leaveAt = new Date();
+  if (stopIdx > 0 && plan.stops[stopIdx - 1]) {
+    var prev = plan.stops[stopIdx - 1];
+    fromAlong = prev.alongKm;
+    tank = tankFullKm();
+    petrolLeft = typeof prev.petrolLeftAfter === "number" ? prev.petrolLeftAfter : petrolLeft;
+    leaveAt = prev.eta instanceof Date
+      ? new Date(prev.eta.getTime() + REFILL_MIN * 60000)
+      : leaveAt;
+  }
+  return {
+    speed: speed,
+    reserve: reserve,
+    prefer: prefer,
+    fromAlong: fromAlong,
+    tank: tank,
+    petrolLeft: petrolLeft,
+    leaveAt: leaveAt
+  };
+}
+
+function buildForcedStopRow(station, ctx) {
+  if (!lastRoute || !lastRoute.path || !station) return null;
+  var cum = buildPathCumKm(lastRoute.path);
+  var proj = projectOnRoute(lastRoute.path, cum, station);
+  var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
+  // Allow a slightly wider corridor for explicit user picks
+  if (proj.offKm > Math.max(corridorKm, 12)) return { error: "too_far_off_route" };
+  if (!(proj.alongKm > ctx.fromAlong + 5)) return { error: "not_ahead" };
+  if (lastRoute.distanceKm > 0 && proj.alongKm >= lastRoute.distanceKm - 2) {
+    return { error: "past_destination" };
+  }
+  var cand = {
+    s: station,
+    alongKm: proj.alongKm,
+    offKm: proj.offKm,
+    hwy: station.highwayScore >= 50,
+    noExit: noTollExit(station)
+  };
+  var hop = scoreCorridorHop(cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer);
+  if (!hop) return { error: "unreachable" };
+  var eta = new Date(ctx.leaveAt.getTime() + driveMinutes(hop.d, ctx.speed) * 60000);
+  hop.eta = eta;
+  hop.openAt = stationOpenAt(hop.s, eta);
+  hop.legFromAlong = ctx.fromAlong;
+  hop.leaveAt = ctx.leaveAt;
+  hop.airKm = lastRoute.origin ? havKm(lastRoute.origin, hop.s) : hop.d;
+  return { hop: hop };
+}
+
+function recomputeItineraryTail(plan, fromIdx) {
+  /** Keep stations from fromIdx onward when reachable; otherwise replan the rest. */
+  if (!plan || !lastRoute) return { ok: false, reason: "no_route" };
+  var speed = +document.getElementById("avgSpeed").value || 110;
+  var reserve = +document.getElementById("reserve").value || 0;
+  var prefer = document.getElementById("mode") && document.getElementById("mode").value === "highway";
+  var requireOpen = document.getElementById("openOnly") && document.getElementById("openOnly").value === "1";
+  var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
+  var fullTank = tankFullKm();
+
+  var along = 0;
+  var tank = +document.getElementById("cngKm").value || fullTank;
+  var petrolLeft = +document.getElementById("petrolKm").value || 0;
+  var leaveAt = new Date();
+  if (fromIdx > 0 && plan.stops[fromIdx - 1]) {
+    var prev = plan.stops[fromIdx - 1];
+    along = prev.alongKm;
+    tank = fullTank;
+    petrolLeft = typeof prev.petrolLeftAfter === "number" ? prev.petrolLeftAfter : petrolLeft;
+    leaveAt = prev.eta instanceof Date
+      ? new Date(prev.eta.getTime() + REFILL_MIN * 60000)
+      : leaveAt;
+  }
+
+  var kept = plan.stops.slice(0, fromIdx);
+  var used = {};
+  kept.forEach(function (r) { used[stationKey(r.s)] = true; });
+
+  // Try to keep remaining chosen stops (including later overrides) in order
+  for (var j = fromIdx; j < plan.stops.length; j++) {
+    var wantKey = (plan.overrides && plan.overrides[j]) || stationKey(plan.stops[j].s);
+    // After an override at fromIdx-1, autoKeys for later indices still refer to original plan
+    if (plan.overrides && plan.overrides[j]) wantKey = plan.overrides[j];
+    var st = findStationByKey(wantKey) || plan.stops[j].s;
+    var ctx = {
+      speed: speed,
+      reserve: reserve,
+      prefer: prefer,
+      fromAlong: along,
+      tank: tank,
+      petrolLeft: petrolLeft,
+      leaveAt: leaveAt
+    };
+    var built = buildForcedStopRow(st, ctx);
+    if (!built || !built.hop) {
+      // Cannot keep this stop — replan greedy tail from here
+      var replanned = planFullItineraryFromAlong(
+        lastRoute.origin,
+        lastRoute.dest,
+        lastRoute.path,
+        lastRoute.distanceKm,
+        corridorKm,
+        along,
+        leaveAt,
+        tank,
+        petrolLeft,
+        reserve,
+        prefer,
+        speed,
+        requireOpen,
+        used
+      );
+      kept = kept.concat(replanned.stops);
+      if (plan.overrides) {
+        Object.keys(plan.overrides).forEach(function (k) {
+          if (+k >= j) delete plan.overrides[k];
+        });
+      }
+      plan.stops = kept;
+      plan.destReachable = replanned.destReachable;
+      plan.destEta = replanned.destEta;
+      plan.stuck = replanned.stuck;
+      plan.finalAlong = replanned.finalAlong;
+      plan.routeKm = lastRoute.distanceKm;
+      plan.tankFull = fullTank;
+      plan.tailReplannedFrom = j;
+      // Keep autoKeys for stops before the break (so Custom can still revert);
+      // new greedy tail becomes the auto baseline from j onward.
+      plan.autoKeys = (plan.autoKeys || []).slice(0, j).concat(
+        replanned.stops.map(function (r) { return stationKey(r.s); })
+      );
+      return { ok: true, replannedFrom: j };
+    }
+    var hop = built.hop;
+    if (requireOpen && hop.openAt && hop.openAt.open === false) {
+      var replannedClosed = planFullItineraryFromAlong(
+        lastRoute.origin, lastRoute.dest, lastRoute.path, lastRoute.distanceKm, corridorKm,
+        along, leaveAt, tank, petrolLeft, reserve, prefer, speed, requireOpen, used
+      );
+      kept = kept.concat(replannedClosed.stops);
+      if (plan.overrides) {
+        Object.keys(plan.overrides).forEach(function (k) {
+          if (+k >= j) delete plan.overrides[k];
+        });
+      }
+      plan.stops = kept;
+      plan.destReachable = replannedClosed.destReachable;
+      plan.destEta = replannedClosed.destEta;
+      plan.stuck = replannedClosed.stuck;
+      plan.finalAlong = replannedClosed.finalAlong;
+      plan.routeKm = lastRoute.distanceKm;
+      plan.tankFull = fullTank;
+      plan.tailReplannedFrom = j;
+      plan.autoKeys = (plan.autoKeys || []).slice(0, j).concat(
+        replannedClosed.stops.map(function (r) { return stationKey(r.s); })
+      );
+      return { ok: true, replannedFrom: j };
+    }
+    used[stationKey(hop.s)] = true;
+    kept.push(hop);
+    along = hop.alongKm;
+    petrolLeft = hop.petrolLeftAfter;
+    tank = fullTank;
+    leaveAt = new Date(hop.eta.getTime() + REFILL_MIN * 60000);
+  }
+
+  var rem = Math.max(0, lastRoute.distanceKm - along);
+  var destReachable = rem <= usable(tank, reserve) + usable(petrolLeft, reserve) + 5;
+  plan.stops = kept;
+  plan.destReachable = destReachable;
+  plan.destEta = destReachable
+    ? new Date(leaveAt.getTime() + driveMinutes(rem, speed) * 60000)
+    : null;
+  plan.stuck = destReachable ? null : {
+    alongKm: along,
+    remainingKm: rem,
+    cngUsable: usable(tank, reserve),
+    petrolUsable: usable(petrolLeft, reserve)
+  };
+  plan.finalAlong = along;
+  plan.routeKm = lastRoute.distanceKm;
+  plan.tankFull = fullTank;
+  plan.tailReplannedFrom = null;
+  return { ok: true, replannedFrom: null };
+}
+
+function planFullItineraryFromAlong(
+  origin, dest, path, routeKm, corridorKm,
+  startAlong, startLeaveAt, cngKm, petrolKm, reservePct, preferHighway, speed, requireOpen, usedIn
+) {
+  var corridor = corridorStationsSorted(path, routeKm, corridorKm);
+  var stops = [];
+  var along = startAlong;
+  var leaveAt = startLeaveAt instanceof Date ? new Date(startLeaveAt.getTime()) : new Date();
+  var tank = Math.max(0, +cngKm || 0);
+  var petrolLeft = Math.max(0, +petrolKm || 0);
+  var fullTank = tankFullKm();
+  var used = {};
+  if (usedIn) {
+    Object.keys(usedIn).forEach(function (k) { used[k] = true; });
+  }
+  var maxStops = 24;
+  var stuck = null;
+
+  function canReachDest(fromAlong, tankNow, petrolNow) {
+    var rem = Math.max(0, routeKm - fromAlong);
+    return rem <= usable(tankNow, reservePct) + usable(petrolNow, reservePct) + 5;
+  }
+
+  while (stops.length < maxStops) {
+    if (canReachDest(along, tank, petrolLeft)) break;
+    var pool = [];
+    for (var i = 0; i < corridor.length; i++) {
+      var c = corridor[i];
+      var key = stationKey(c.s);
+      if (used[key]) continue;
+      if (c.alongKm <= along + 5) continue;
+      if (routeKm > 0 && c.alongKm >= routeKm - 2) continue;
+      var hop = scoreCorridorHop(c, along, tank, petrolLeft, reservePct, preferHighway);
+      if (!hop) continue;
+      pool.push(hop);
+    }
+    if (!pool.length) {
+      stuck = {
+        alongKm: along,
+        remainingKm: Math.max(0, routeKm - along),
+        cngUsable: usable(tank, reservePct),
+        petrolUsable: usable(petrolLeft, reservePct)
+      };
+      break;
+    }
+    pool.sort(function (a, b) { return b.score - a.score || a.offKm - b.offKm; });
+    var bestCng = null;
+    for (var j = 0; j < pool.length; j++) {
+      if (pool[j].fuel === "cng") { bestCng = pool[j]; break; }
+    }
+    var usesMostTank = !!(bestCng && bestCng.cngUsedFrac >= 0.75);
+    var ranked;
+    if (usesMostTank) {
+      ranked = pool.filter(function (p) { return p.fuel === "cng"; });
+      ranked.sort(function (a, b) { return b.score - a.score || a.offKm - b.offKm; });
+    } else {
+      var stretch = pool.filter(function (p) {
+        return p.fuel === "petrol-bridge" && (!bestCng || p.d >= bestCng.d + 25);
+      });
+      ranked = (stretch.length ? stretch : pool.slice()).concat(
+        stretch.length ? pool.filter(function (p) { return p.fuel === "cng"; }) : []
+      );
+      ranked.sort(function (a, b) { return b.score - a.score || a.offKm - b.offKm; });
+    }
+    var picked = null;
+    var closedFallback = null;
+    function tryPickFrom(list, onlyNoExit) {
+      for (var k = 0; k < list.length; k++) {
+        var cand = list[k];
+        if (onlyNoExit && !cand.noExit) continue;
+        var eta = new Date(leaveAt.getTime() + driveMinutes(cand.d, speed) * 60000);
+        var openSt = stationOpenAt(cand.s, eta);
+        cand.eta = eta;
+        cand.openAt = openSt;
+        if (openSt.open === false) {
+          if (!closedFallback) closedFallback = cand;
+          continue;
+        }
+        return cand;
+      }
+      return null;
+    }
+    if (preferHighway) picked = tryPickFrom(ranked, true);
+    if (!picked) picked = tryPickFrom(ranked, false);
+    if (!picked && !requireOpen) picked = closedFallback;
+    if (!picked) {
+      stuck = {
+        alongKm: along,
+        remainingKm: Math.max(0, routeKm - along),
+        cngUsable: usable(tank, reservePct),
+        petrolUsable: usable(petrolLeft, reservePct),
+        reason: requireOpen ? "no_open_station" : "no_candidate"
+      };
+      break;
+    }
+    used[stationKey(picked.s)] = true;
+    picked.legFromAlong = along;
+    picked.leaveAt = leaveAt;
+    picked.airKm = havKm(origin, picked.s);
+    stops.push(picked);
+    along = picked.alongKm;
+    petrolLeft = picked.petrolLeftAfter;
+    tank = fullTank;
+    leaveAt = new Date(picked.eta.getTime() + REFILL_MIN * 60000);
+  }
+
+  var destReachable = canReachDest(along, tank, petrolLeft);
+  var destEta = null;
+  if (destReachable) {
+    destEta = new Date(leaveAt.getTime() + driveMinutes(Math.max(0, routeKm - along), speed) * 60000);
+  }
+  return {
+    stops: stops,
+    corridorCount: corridor.length,
+    destReachable: destReachable,
+    destEta: destEta,
+    stuck: stuck,
+    finalAlong: along,
+    routeKm: routeKm,
+    tankFull: fullTank
+  };
+}
+
+function refreshItineraryUi(msg) {
+  if (!lastItinerary) return;
+  lastList = lastItinerary.stops;
+  showNextHop(buildFullItineraryHtml(lastItinerary, lastRoute && lastRoute.dest));
+  render(lastList);
+  if (lastPos) renderMap(lastPos, lastList);
+  if (msg) setStatus(msg);
+}
+
+function applyItineraryStopOverride(stopIdx, altKey) {
+  if (!lastItinerary || !lastRoute || !lastItinerary.stops) {
+    setStatus("Plan a full trip first.");
+    return false;
+  }
+  stopIdx = +stopIdx;
+  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) return false;
+  var alt = findStationByKey(altKey);
+  if (!alt) {
+    setStatus("Could not find that alternative station.");
+    return false;
+  }
+  ensureItineraryAutoSnapshot(lastItinerary);
+  if (stationKey(lastItinerary.stops[stopIdx].s) === stationKey(alt)) {
+    setStatus("That station is already stop " + (stopIdx + 1) + ".");
+    return false;
+  }
+  // Don't pick a station already used on another stop
+  for (var i = 0; i < lastItinerary.stops.length; i++) {
+    if (i === stopIdx) continue;
+    if (stationKey(lastItinerary.stops[i].s) === stationKey(alt)) {
+      setStatus("That station is already stop " + (i + 1) + ".");
+      return false;
+    }
+  }
+  var ctx = itineraryLegContext(lastItinerary, stopIdx);
+  var built = buildForcedStopRow(alt, ctx);
+  if (!built || !built.hop) {
+    var why = (built && built.error) || "unreachable";
+    var hint = {
+      too_far_off_route: "too far off the corridor",
+      not_ahead: "not ahead of the previous stop on the route",
+      past_destination: "at/past the destination",
+      unreachable: "not reachable with current CNG/petrol from the previous stop"
+    }[why] || why;
+    setStatus("Cannot use that stop: " + hint + ".");
+    return false;
+  }
+  lastItinerary.stops[stopIdx] = built.hop;
+  lastItinerary.overrides[stopIdx] = stationKey(alt);
+  var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
+  var msg = "Stop " + (stopIdx + 1) + " set to " + (alt.name || "alternative");
+  if (result && result.replannedFrom != null) {
+    msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
+  }
+  if (!lastItinerary.destReachable) msg += " · warning: destination may not be reachable";
+  refreshItineraryUi(msg);
+  return true;
+}
+
+function revertItineraryStop(stopIdx) {
+  if (!lastItinerary || !lastItinerary.stops) return false;
+  stopIdx = +stopIdx;
+  ensureItineraryAutoSnapshot(lastItinerary);
+  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.autoKeys.length) {
+    setStatus("Nothing to revert for that stop.");
+    return false;
+  }
+  if (!lastItinerary.overrides || !lastItinerary.overrides[stopIdx]) {
+    setStatus("Stop " + (stopIdx + 1) + " is already the auto pick.");
+    return false;
+  }
+  var autoKey = lastItinerary.autoKeys[stopIdx];
+  var autoSt = findStationByKey(autoKey);
+  if (!autoSt) {
+    setStatus("Original auto stop is no longer in the dataset.");
+    return false;
+  }
+  delete lastItinerary.overrides[stopIdx];
+  var ctx = itineraryLegContext(lastItinerary, stopIdx);
+  var built = buildForcedStopRow(autoSt, ctx);
+  if (!built || !built.hop) {
+    setStatus("Could not restore auto stop (now unreachable from previous stop).");
+    return false;
+  }
+  lastItinerary.stops[stopIdx] = built.hop;
+  var result = recomputeItineraryTail(lastItinerary, stopIdx + 1);
+  var msg = "Stop " + (stopIdx + 1) + " restored to auto pick";
+  if (result && result.replannedFrom != null) {
+    msg += " · later stops re-planned from stop " + (result.replannedFrom + 1);
+  }
+  refreshItineraryUi(msg);
+  return true;
+}
+
+function bindItineraryAltButtons(root) {
+  if (!root) return;
+  root.querySelectorAll("button.use-alt").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyItineraryStopOverride(btn.getAttribute("data-stop-idx"), btn.getAttribute("data-alt-key"));
+    });
+  });
+  root.querySelectorAll("button.revert-stop").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      revertItineraryStop(btn.getAttribute("data-stop-idx"));
+    });
+  });
 }
 
 /* ---------- Opening hours (prefer CAT / CNG line; Google Places on demand) ---------- */
@@ -1228,6 +1692,7 @@ function showNextHop(html) {
   el.innerHTML = html;
   el.style.display = "block";
   el.classList.add("show");
+  bindItineraryAltButtons(el);
 }
 
 function scrollHopIntoView() {
@@ -1362,7 +1827,7 @@ function buildNextHopHtml(r) {
 
   // Cheaper fill than this stop (from current position / prior stop)
   var dealHere = priceDealForStop(dealOriginForRow(r, 0, lastList), r, {});
-  if (dealHere) hopHtml += priceDealHtml(dealHere);
+  if (dealHere) hopHtml += priceDealHtml(dealHere, lastItinerary ? 0 : null);
 
   if (!nextList.length) {
     hopHtml += '<p class="hop-line">No further CNG within total usable range (~' + Math.round(totalUsable) +
@@ -1388,7 +1853,7 @@ function buildNextHopHtml(r) {
 
     // After refill: cheaper next stop (exit or petrol stretch) if savings are significant
     var dealNext = priceDealForStop(r.s, n, { tankKm: tank, petrolKm: petrolLeft, reservePct: reserve });
-    if (dealNext) hopHtml += priceDealHtml(dealNext);
+    if (dealNext) hopHtml += priceDealHtml(dealNext, null);
 
     if (!nextList.usesMostTank) {
       var bestCng = nextList.bestCngOnly;
@@ -1543,6 +2008,10 @@ function render(list) {
     var fromDeal = dealOriginForRow(r, i, filtered);
     var deal = priceDealForStop(fromDeal, r, dealOptsForRow(r, i, filtered));
     if (deal) pills.push('<span class="pill deal">Save ~€' + Math.round(deal.net) + "</span>");
+    var origIdx = lastList.indexOf(r);
+    if (origIdx < 0) origIdx = i;
+    var isCustom = !!(isItinerary && lastItinerary.overrides && lastItinerary.overrides[origIdx]);
+    if (isCustom) pills.push('<span class="pill custom">Custom stop</span>');
     const hintBits = [];
     if (s.miseName) hintBits.push("ADS " + esc(s.miseName));
     if (s.highwayHint) hintBits.push(esc(s.highwayHint));
@@ -1555,20 +2024,22 @@ function render(list) {
       priceHtml += '<div class="petrol">Petrol <strong>' + esc(s.petrolPrice) + "</strong></div>";
       pills.push('<span class="pill ok">Has petrol</span>');
     }
-    var origIdx = lastList.indexOf(r);
-    if (origIdx < 0) origIdx = i;
     var sel = selectedStationKey && selectedStationKey === stationKey(s);
+    var revertBtn = isCustom
+      ? '<button type="button" class="revert-stop" data-stop-idx="' + origIdx + '">Use auto stop</button>'
+      : "";
     return '<div class="station' + (sel ? " selected" : "") + '" data-idx="' + origIdx + '">' +
       "<h2>" + (i + 1) + ". " + title + "</h2>" +
       '<div class="tags">' + pills.join("") + "</div>" +
       priceHtml +
       hint +
       '<div class="advice">' + esc(advice) + "</div>" +
-      priceDealHtml(deal) +
+      priceDealHtml(deal, isItinerary ? origIdx : null) +
       '<div class="station-actions">' +
         '<button type="button" class="pick" data-pick="' + origIdx + '">' +
           (sel ? "Selected · see plan above" : (isItinerary ? "Select · next after this stop" : "Select · next after refill")) +
         "</button>" +
+        revertBtn +
         (lastRoute && lastItinerary
           ? '<a class="maps" href="' + itineraryMapsUrl(lastRoute.origin, lastItinerary.stops, lastRoute.dest) +
             '" target="_blank" rel="noopener">Full trip in Maps</a>'
@@ -1584,6 +2055,7 @@ function render(list) {
       selectStation(+btn.getAttribute("data-pick"));
     });
   });
+  bindItineraryAltButtons(box);
 }
 function setStatus(msg) { document.getElementById("status").textContent = msg; }
 
@@ -1985,8 +2457,10 @@ function buildFullItineraryHtml(plan, dest) {
 
   plan.stops.forEach(function (r, i) {
     var openLab = (r.openAt && r.openAt.label) || "Hours unknown";
+    var custom = !!(plan.overrides && plan.overrides[i]);
     html += '<p class="hop-line"><strong>Stop ' + (i + 1) + " · +" + r.alongKm.toFixed(0) + " km:</strong> " +
       esc(r.s.name) + (r.s.street ? " · " + esc(r.s.street) : "");
+    if (custom) html += ' <span class="pill custom">Custom</span>';
     html += "<br>Leg " + r.d.toFixed(0) + " km · ETA ~" + esc(fmtEta(r.eta)) + " · " + esc(openLab);
     if (r.fuel === "petrol-bridge") {
       html += "<br>Petrol bridge ~" + Math.ceil(r.petrolNeeded) + " km · petrol left after ~" +
@@ -2002,9 +2476,13 @@ function buildFullItineraryHtml(plan, dest) {
     if (r.openAt && r.openAt.text) {
       html += '<br><span class="meta">' + esc(String(r.openAt.text).slice(0, 100)) + "</span>";
     }
+    if (custom) {
+      html += '<div class="deal-actions"><button type="button" class="revert-stop" data-stop-idx="' +
+        i + '">Use auto stop</button></div>';
+    }
     html += "</p>";
     var deal = priceDealForStop(dealOriginForRow(r, i, plan.stops), r, dealOptsForRow(r, i, plan.stops));
-    if (deal) html += priceDealHtml(deal);
+    if (deal) html += priceDealHtml(deal, i);
   });
 
   if (plan.destReachable) {
@@ -2584,6 +3062,7 @@ function runAlongRoute(origin, dest) {
         cng, petrol, reserve, prefer, speed, requireOpen
       );
       lastItinerary = plan;
+      ensureItineraryAutoSnapshot(plan);
       list = plan.stops;
       lastList = list;
       showNextHop(buildFullItineraryHtml(plan, dest));
@@ -3333,6 +3812,10 @@ assert "planFullTrip" in html
 assert "corridorStationsSorted" in html
 assert "priceDealForStop" in html
 assert "advice deal" in html
+assert "Use this cheaper stop" in html
+assert "Use auto stop" in html
+assert "applyItineraryStopOverride" in html
+assert "planFullItineraryFromAlong" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
