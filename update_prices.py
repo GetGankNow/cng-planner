@@ -386,7 +386,8 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
                 s["priceSource"] = "stanice"
                 s["priceUpdated"] = row["ts"] or date.today().isoformat()
                 n_price += 1
-        if row["hours"]:
+        # Never clobber hours already enriched from Google Places
+        if row["hours"] and s.get("hoursSource") != "google":
             if s.get("hours") != row["hours"]:
                 n_hours += 1
             s["hours"] = row["hours"]
