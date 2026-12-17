@@ -323,6 +323,28 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
   font-size:15px;font-weight:600;background:var(--fill);color:var(--tint);
 }
 #mapsKeyPanel .row{display:block;padding:0 var(--row-pad-x) 8px}
+
+#destSearchWrap{position:relative;padding:10px var(--row-pad-x) 4px}
+#destQuery{
+  width:100%;border:0;padding:8px 0;background:transparent;outline:none;
+  font-size:17px;line-height:22px;letter-spacing:-.41px;color:var(--label);
+}
+#destPicked{
+  display:none;margin:0 var(--row-pad-x) 8px;font-size:13px;line-height:18px;color:var(--label-2);
+}
+#destPicked.show{display:block}
+#destResults{
+  display:none;margin:0 var(--row-pad-x) 10px;border-radius:12px;overflow:hidden;
+  background:var(--fill);border:.5px solid var(--separator);
+}
+#destResults.show{display:block}
+#destResults button{
+  display:block;width:100%;text-align:left;appearance:none;border:0;border-bottom:.5px solid var(--separator);
+  background:transparent;padding:12px 14px;font:400 15px/20px var(--font);color:var(--label);cursor:pointer;
+}
+#destResults button:last-child{border-bottom:0}
+#destResults button:active{background:var(--surface)}
+#destResults .dest-sub{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--label-2)}
 </style>
 </head>
 <body>
@@ -378,16 +400,13 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
 
   <div class="section-label">Along route</div>
   <div class="group">
-    <div class="row">
-      <div class="field">
-        <label for="destLat">Destination lat</label>
-        <input id="destLat" type="number" inputmode="decimal" step="any" placeholder="e.g. 41.12" />
-      </div>
-      <div class="field">
-        <label for="destLon">Destination lon</label>
-        <input id="destLon" type="number" inputmode="decimal" step="any" placeholder="e.g. 16.87" />
-      </div>
+    <div id="destSearchWrap">
+      <label for="destQuery" style="display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px">Destination</label>
+      <input id="destQuery" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+        placeholder="Search place — e.g. Igoumenitsa, Bari, Nürnberg" />
     </div>
+    <p id="destPicked"></p>
+    <div id="destResults" role="listbox" aria-label="Destination matches"></div>
     <div class="field-row">
       <label for="corridorKm">Corridor width (km)</label>
       <input id="corridorKm" type="number" inputmode="decimal" min="1" max="25" step="1" value="5" />
@@ -397,7 +416,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         CNG along route
       </button>
     </div>
-    <p class="footer-note">From your location (or last search) → destination. Filters your CNG list within the corridor, ranked by tank + reserve. Add stop opens Maps with that waypoint. For ferries, set destination to the port (e.g. Igoumenitsa / Bari), not the far city — OSRM is car-only; Google Directions (with your Maps key) handles ferries better.</p>
+    <p class="footer-note">Search a destination, then route from your location. Uses Google geocode when Maps is loaded, otherwise OpenStreetMap Nominatim. For ferries, search the port (Igoumenitsa / Bari).</p>
   </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>
@@ -1402,14 +1421,155 @@ function rankStationsAlongRoute(origin, path, routeKm, corridorKm, cngKm, petrol
   return out.slice(0, 16);
 }
 
+var selectedDest = null; // { lat, lon, label }
+var destSearchTimer = null;
+
+function setSelectedDest(dest) {
+  selectedDest = dest;
+  var picked = document.getElementById("destPicked");
+  var results = document.getElementById("destResults");
+  if (results) results.classList.remove("show");
+  if (!picked) return;
+  if (!dest) {
+    picked.classList.remove("show");
+    picked.textContent = "";
+    return;
+  }
+  picked.textContent = "Going to · " + dest.label;
+  picked.classList.add("show");
+  var q = document.getElementById("destQuery");
+  if (q && dest.label) q.value = dest.label;
+}
+
+function showDestResults(hits) {
+  var box = document.getElementById("destResults");
+  if (!box) return;
+  if (!hits || !hits.length) {
+    box.classList.remove("show");
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = hits.map(function (h, i) {
+    return '<button type="button" role="option" data-dest="' + i + '">' +
+      esc(h.label) +
+      (h.sub ? '<span class="dest-sub">' + esc(h.sub) + "</span>" : "") +
+      "</button>";
+  }).join("");
+  box.classList.add("show");
+  box.querySelectorAll("[data-dest]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var hit = hits[+btn.getAttribute("data-dest")];
+      if (!hit) return;
+      setSelectedDest({ lat: hit.lat, lon: hit.lon, label: hit.label });
+    });
+  });
+}
+
+function searchStationsLocal(q) {
+  q = String(q || "").trim().toLowerCase();
+  if (q.length < 2) return [];
+  var out = [];
+  for (var i = 0; i < STATIONS.length && out.length < 6; i++) {
+    var s = STATIONS[i];
+    var hay = ((s.name || "") + " " + (s.street || "") + " " + (s.city || "") + " " + (s.country || "")).toLowerCase();
+    if (hay.indexOf(q) === -1) continue;
+    out.push({
+      lat: s.lat,
+      lon: s.lon,
+      label: s.name + (s.street ? " · " + s.street : ""),
+      sub: "CNG station" + (s.country ? " · " + s.country : "")
+    });
+  }
+  return out;
+}
+
+function geocodeNominatim(q) {
+  var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=0&q=" +
+    encodeURIComponent(q);
+  return fetch(url, { headers: { Accept: "application/json" } }).then(function (res) {
+    if (!res.ok) throw new Error("Nominatim HTTP " + res.status);
+    return res.json();
+  }).then(function (rows) {
+    return (rows || []).map(function (r) {
+      return {
+        lat: +r.lat,
+        lon: +r.lon,
+        label: r.display_name || q,
+        sub: (r.type || r.addresstype || "place") + (r.namedetails ? "" : "")
+      };
+    }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
+  });
+}
+
+function geocodeGoogle(q) {
+  return new Promise(function (resolve, reject) {
+    if (!(window.google && google.maps && google.maps.Geocoder)) {
+      reject(new Error("Google Geocoder unavailable"));
+      return;
+    }
+    var geo = new google.maps.Geocoder();
+    geo.geocode({ address: q }, function (results, status) {
+      if (status !== "OK" || !results || !results.length) {
+        reject(new Error("Geocode: " + status));
+        return;
+      }
+      resolve(results.slice(0, 5).map(function (r) {
+        var loc = r.geometry.location;
+        return {
+          lat: loc.lat(),
+          lon: loc.lng(),
+          label: r.formatted_address || q,
+          sub: (r.types && r.types[0]) || "place"
+        };
+      }));
+    });
+  });
+}
+
+function searchDestination(q) {
+  q = String(q || "").trim();
+  if (q.length < 2) return Promise.resolve([]);
+  var local = searchStationsLocal(q);
+  var remote = (window.google && google.maps && google.maps.Geocoder)
+    ? geocodeGoogle(q).catch(function () { return geocodeNominatim(q); })
+    : geocodeNominatim(q);
+  return remote.then(function (hits) {
+    // Local CNG matches first, then geocode hits (dedupe by ~100m)
+    var out = local.slice();
+    hits.forEach(function (h) {
+      var dup = out.some(function (x) { return havKm(x, h) < 0.1; });
+      if (!dup) out.push(h);
+    });
+    return out.slice(0, 8);
+  });
+}
+
+function resolveDestination() {
+  if (selectedDest && isFinite(selectedDest.lat) && isFinite(selectedDest.lon)) {
+    return Promise.resolve(selectedDest);
+  }
+  var q = (document.getElementById("destQuery") && document.getElementById("destQuery").value) || "";
+  q = q.trim();
+  if (q.length < 2) return Promise.reject(new Error("Search a destination first (e.g. Igoumenitsa, Bari)."));
+  return searchDestination(q).then(function (hits) {
+    if (!hits.length) throw new Error("No places found for “" + q + "”.");
+    if (hits.length === 1) {
+      setSelectedDest({ lat: hits[0].lat, lon: hits[0].lon, label: hits[0].label });
+      return selectedDest;
+    }
+    showDestResults(hits);
+    throw new Error("Pick a destination from the matches, then tap CNG along route.");
+  });
+}
+
 function runAlongRoute(origin, dest) {
   var cng = +document.getElementById("cngKm").value;
   var petrol = +document.getElementById("petrolKm").value;
   var reserve = +document.getElementById("reserve").value;
   var prefer = document.getElementById("mode").value === "highway";
   var corridor = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
-  setStatus("Routing " + origin.lat.toFixed(3) + "," + origin.lon.toFixed(3) + " → " +
-    dest.lat.toFixed(3) + "," + dest.lon.toFixed(3) + "…");
+  var destLabel = dest.label || (dest.lat.toFixed(3) + ", " + dest.lon.toFixed(3));
+  setStatus("Routing → " + destLabel + "…");
   return fetchDrivingRoute(origin, dest).then(function (route) {
     lastRoute = {
       origin: origin,
@@ -1813,20 +1973,56 @@ document.getElementById("manualBtn").onclick = function () {
   if (!isFinite(a) || !isFinite(b)) { setStatus("Invalid coordinates"); return; }
   run({ lat: a, lon: b });
 };
+(function initDestSearch() {
+  var input = document.getElementById("destQuery");
+  if (!input) return;
+  input.addEventListener("input", function () {
+    selectedDest = null;
+    var picked = document.getElementById("destPicked");
+    if (picked) { picked.classList.remove("show"); picked.textContent = ""; }
+    var q = input.value.trim();
+    if (destSearchTimer) clearTimeout(destSearchTimer);
+    // Local station matches only while typing (Nominatim forbids autocomplete)
+    if (q.length < 2) { showDestResults([]); return; }
+    destSearchTimer = setTimeout(function () {
+      var local = searchStationsLocal(q);
+      showDestResults(local);
+    }, 180);
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    var q = input.value.trim();
+    if (q.length < 2) return;
+    setStatus("Searching “" + q + "”…");
+    searchDestination(q).then(function (hits) {
+      if (!hits.length) {
+        setStatus("No places found for “" + q + "”.");
+        showDestResults([]);
+        return;
+      }
+      if (hits.length === 1) {
+        setSelectedDest({ lat: hits[0].lat, lon: hits[0].lon, label: hits[0].label });
+        setStatus("Destination set · " + hits[0].label);
+        return;
+      }
+      showDestResults(hits);
+      setStatus("Pick a destination match.");
+    }).catch(function (err) {
+      setStatus((err && err.message) || "Destination search failed.");
+    });
+  });
+})();
+
 document.getElementById("routeAlongBtn").onclick = function () {
-  var dLat = +document.getElementById("destLat").value;
-  var dLon = +document.getElementById("destLon").value;
-  if (!isFinite(dLat) || !isFinite(dLon)) {
-    setStatus("Enter destination lat/lon first (e.g. Bari 41.12, 16.87).");
-    return;
-  }
-  var origin = lastPos;
   function go(o) {
-    runAlongRoute(o, { lat: dLat, lon: dLon }).catch(function (err) {
+    resolveDestination().then(function (dest) {
+      return runAlongRoute(o, dest);
+    }).catch(function (err) {
       setStatus((err && err.message) || "Along-route search failed.");
     });
   }
-  if (origin) { go(origin); return; }
+  if (lastPos) { go(lastPos); return; }
   setStatus("Getting GPS for route start…");
   if (!navigator.geolocation) {
     setStatus("No GPS — Use Location or Enter Coords first, then CNG along route.");
@@ -1901,4 +2097,7 @@ assert "renderMap" in html
 assert "runAlongRoute" in html
 assert "rankStationsAlongRoute" in html
 assert "Add stop in Maps" in html
+assert "destQuery" in html
+assert "searchDestination" in html
+assert 'id="destLat"' not in html
 print("HTML sanity OK")
