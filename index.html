@@ -263,17 +263,22 @@ input[type=number],input[type=password],input[type=text],select{
 .station:first-child{border-top:0}
 .station:active,.station.selected{background:var(--fill)}
 .station h2{margin:0 0 4px;font-size:17px;line-height:22px;font-weight:600;letter-spacing:-.41px}
-.station-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.station-actions button,.station-actions a{
+.station-actions,.deal-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.station-actions{margin-top:10px}
+.station-actions button,.station-actions a,
+.deal-actions button{
   appearance:none;border:0;border-radius:999px;padding:8px 14px;font:600 14px/1.2 var(--font);
   text-decoration:none;cursor:pointer;
+  transition:transform .16s cubic-bezier(.2,.9,.3,1), opacity .15s ease;
 }
-.station-actions .pick{background:var(--tint);color:#fff}
+.station-actions button:active,.station-actions a:active,
+.deal-actions button:active{transform:scale(.97)}
+.station-actions .pick{background:var(--tint);color:var(--on-tint)}
 .station-actions .maps{background:var(--fill);color:var(--tint)}
-.station-actions .use-alt{background:rgba(52,199,89,.18);color:var(--sys-green)}
-.station-actions .revert-stop{background:var(--fill);color:var(--label)}
+.use-alt{background:var(--sys-green);color:#fff}
+.revert-stop{background:var(--fill);color:var(--label)}
 .pill.custom{background:rgba(0,122,255,.14);color:var(--tint)}
-.advice.deal .deal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.advice.deal .deal-actions{margin-top:0}
 .next-hop{
   display:none;margin:10px var(--list-inset) 0;padding:14px var(--row-pad-x);
   background:var(--surface);border-radius:var(--list-radius);
@@ -293,11 +298,16 @@ input[type=number],input[type=password],input[type=text],select{
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
 .advice{font-size:13px;line-height:18px;margin:6px 0 0;color:var(--label-2)}
 .advice.deal{
-  margin-top:8px;padding:8px 10px;border-radius:10px;
+  display:flex;flex-direction:column;gap:10px;
+  margin-top:8px;padding:10px 12px;border-radius:12px;
   background:rgba(52,199,89,.12);color:var(--sys-green);font-weight:500;
 }
+.advice.deal .deal-text{margin:0;font-size:inherit;line-height:inherit;font-weight:inherit}
 .pill.deal{background:rgba(52,199,89,.18);color:var(--sys-green)}
 .next-hop .advice.deal{font-size:14px;line-height:19px}
+@media (prefers-color-scheme:dark){
+  .advice.deal{background:rgba(48,209,88,.16)}
+}
 .card.msg{padding:16px;margin-top:var(--section-gap)}
 .card.msg strong{display:block;font-size:17px;font-weight:600;margin:0 0 4px}
 
@@ -833,11 +843,16 @@ function priceDealHtml(deal, stopIdx) {
       actions =
         '<div class="deal-actions">' +
           '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
-          '" data-alt-key="' + esc(altKey) + '">Use this cheaper stop</button>' +
+          '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
         "</div>";
     }
   }
-  return '<div class="advice deal">' + esc(deal.text) + actions + "</div>";
+  return (
+    '<div class="advice deal">' +
+      '<p class="deal-text">' + esc(deal.text) + "</p>" +
+      actions +
+    "</div>"
+  );
 }
 
 function findStationByKey(key) {
