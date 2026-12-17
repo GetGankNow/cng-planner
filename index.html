@@ -202,11 +202,33 @@ input[type=number],input[type=password],input[type=text],select{
 #mapCard{
   display:none;margin:var(--section-gap) 0 0;
   border-radius:var(--list-radius);overflow:hidden;background:var(--surface);
+  /* Avoid subpixel gaps under Google Maps tiles on iOS Safari */
+  transform:translateZ(0);
 }
 #mapCard.show{display:block}
-#mapWrap{position:relative}
-#map{height:min(46vh,400px);width:100%;background:#E5E5EA}
-@media (prefers-color-scheme:dark){#map{background:#2C2C2E}}
+#mapWrap{position:relative;background:var(--surface)}
+#map{
+  width:100%;
+  height:min(42dvh, 380px);
+  min-height:240px;
+  max-height:420px;
+  background:#E5E5EA;
+  position:relative;
+  overflow:hidden;
+  /* Force a compositing layer — fixes black strip under tiles on iOS */
+  -webkit-transform:translateZ(0);
+  transform:translateZ(0);
+}
+@supports not (height:1dvh){
+  #map{height:min(42vh, 380px)}
+}
+@media (max-width:480px){
+  /* Fixed height on phones — Safari dynamic toolbars break vh/dvh map sizing */
+  #map{height:260px;min-height:260px;max-height:260px}
+}
+@media (prefers-color-scheme:dark){#map{background:#1C1C1E}}
+#map .gm-style{border:0!important}
+#map .gm-bundled-control,#map .gmnoprint{margin:0!important}
 #searchHereBar{
   display:none;position:absolute;left:0;right:0;top:12px;z-index:5;
   justify-content:center;pointer-events:none;
@@ -1988,28 +2010,52 @@ function clearGoogleMarkers() {
   googleMarkers.forEach(function (m) { m.setMap(null); });
   googleMarkers = [];
 }
+function googleMapOptions(pos) {
+  var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  var opts = {
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false, // fullscreen is awkward in iOS Safari
+    keyboardShortcuts: false,
+    clickableIcons: false,
+    gestureHandling: "greedy",
+    zoom: 10,
+    center: { lat: pos.lat, lng: pos.lon },
+    // No custom styles — sparse dark styles looked broken on zoomed-out Europe
+    styles: null
+  };
+  // Prefer native color scheme when the Maps JS build supports it
+  if (google.maps.ColorScheme) {
+    opts.colorScheme = dark ? google.maps.ColorScheme.DARK : google.maps.ColorScheme.LIGHT;
+  }
+  return opts;
+}
+
+function refreshGoogleMapSize(bounds) {
+  if (!googleMap) return;
+  withQuietMapMove(function () {
+    google.maps.event.trigger(googleMap, "resize");
+    if (bounds && !bounds.isEmpty()) {
+      googleMap.fitBounds(bounds, {
+        top: 36, right: 28, bottom: 36, left: 28
+      });
+      // Avoid over-zoomed empty ocean; keep continent readable on phone
+      var z = googleMap.getZoom();
+      if (typeof z === "number" && z > 8 && lastRoute && lastRoute.distanceKm > 800) {
+        googleMap.setZoom(6);
+      }
+    }
+  });
+}
+
 function renderGoogle(pos, list) {
   showMapCard();
   showSearchHere(false);
+  var mapEl = document.getElementById("map");
   if (!googleMap) {
-    googleMap = new google.maps.Map(document.getElementById("map"), {
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: true,
-      zoom: 10,
-      center: { lat: pos.lat, lng: pos.lon },
-      styles: window.matchMedia("(prefers-color-scheme: dark)").matches ? [
-        { elementType: "geometry", stylers: [{ color: "#1c1c1e" }] },
-        { elementType: "labels.text.fill", stylers: [{ color: "#aeaeb2" }] },
-        { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c2c2e" }] },
-        { featureType: "water", elementType: "geometry", stylers: [{ color: "#000000" }] }
-      ] : [
-        { elementType: "geometry", stylers: [{ color: "#f2f2f7" }] },
-        { elementType: "labels.text.fill", stylers: [{ color: "#3c3c43" }] },
-        { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
-        { featureType: "water", elementType: "geometry", stylers: [{ color: "#a2d2ff" }] }
-      ]
-    });
+    googleMap = new google.maps.Map(mapEl, googleMapOptions(pos));
+  } else {
+    googleMap.setOptions(googleMapOptions(pos));
   }
   if (!googleSearchWired) {
     googleSearchWired = true;
@@ -2022,6 +2068,12 @@ function renderGoogle(pos, list) {
       var c = googleMap.getCenter();
       if (!c) return;
       onMapViewChanged({ lat: c.lat(), lon: c.lng() });
+    });
+    window.addEventListener("orientationchange", function () {
+      setTimeout(function () { refreshGoogleMapSize(null); }, 350);
+    });
+    window.addEventListener("resize", function () {
+      if (googleMap) google.maps.event.trigger(googleMap, "resize");
     });
   }
   clearGoogleMarkers();
@@ -2085,8 +2137,20 @@ function renderGoogle(pos, list) {
     googleMarkers.push(m);
     bounds.extend(m.getPosition());
   });
-  withQuietMapMove(function () { googleMap.fitBounds(bounds, 48); });
-  updateMapMeta("Google · green = ADS no casello · orange = exit+reenter", pos, list);
+  // Double rAF + short delay: iOS Safari needs layout settled before resize/fitBounds
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      refreshGoogleMapSize(bounds);
+      setTimeout(function () { refreshGoogleMapSize(bounds); }, 250);
+    });
+  });
+  updateMapMeta(
+    lastRoute
+      ? ("Google · " + lastRoute.engine + " · green = ADS")
+      : "Google · green = ADS no casello · orange = exit+reenter",
+    pos,
+    list
+  );
 }
 
 var googleMapsLoadWaiters = [];
