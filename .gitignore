@@ -2,6 +2,7 @@
 apk/**
 !apk/refresh_feeds.py
 !apk/PRICE-SOURCES.md
+!apk/VENDOR-APK-FINDINGS.md
 *.apk
 *.har
 .env
