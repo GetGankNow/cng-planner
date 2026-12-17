@@ -644,20 +644,59 @@ function stationKey(s) {
   return s.lat.toFixed(5) + "," + s.lon.toFixed(5);
 }
 
-function enrichHoursFromGoogle(station, cb) {
-  if (!(window.google && google.maps && google.maps.places)) { cb(null, true); return; }
-  var key = stationKey(station);
-  if (gHoursCache[key] && Date.now() - gHoursCache[key].at < 6 * 3600 * 1000) {
-    cb(gHoursCache[key], true);
+var lastPlacesError = "";
+
+function placesAttrDiv() {
+  var el = document.getElementById("placesAttr");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "placesAttr";
+    el.style.display = "none";
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+function cacheGoogleHours(key, info) {
+  gHoursCache[key] = info;
+  try { sessionStorage.setItem("cngHours." + key, JSON.stringify(info)); } catch (e) {}
+}
+
+function openFromOpeningHours(oh, when) {
+  if (!oh) return null;
+  when = when || new Date();
+  if (typeof oh.isOpen === "function") {
+    try {
+      var v = oh.isOpen(when);
+      if (typeof v === "boolean") return v;
+    } catch (e) {}
+  }
+  // Legacy PlaceOpeningHours.isOpen is sync; New API may be Promise — handled by caller
+  if (typeof oh.open_now === "boolean") return oh.open_now;
+  return null;
+}
+
+function weekdayTextFrom(oh) {
+  if (!oh) return "";
+  if (oh.weekdayDescriptions && oh.weekdayDescriptions.length) return oh.weekdayDescriptions.join(" · ");
+  if (oh.weekday_text && oh.weekday_text.length) return oh.weekday_text.join(" · ");
+  return "";
+}
+
+function enrichHoursLegacy(station, key, cb) {
+  if (!google.maps.places.PlacesService) {
+    lastPlacesError = "Legacy PlacesService missing — enable Places API (or use Places API New).";
+    cb(null, false);
     return;
   }
-  var svc = new google.maps.places.PlacesService(document.createElement("div"));
+  var svc = new google.maps.places.PlacesService(placesAttrDiv());
   svc.nearbySearch({
     location: { lat: station.lat, lng: station.lon },
     rankBy: google.maps.places.RankBy.DISTANCE,
     keyword: "CNG Metano Erdgas Autogas gas station"
   }, function (results, status) {
     if (status !== google.maps.places.PlacesServiceStatus.OK || !results || !results.length) {
+      lastPlacesError = "Places nearby: " + status;
       cb(null, false);
       return;
     }
@@ -668,27 +707,138 @@ function enrichHoursFromGoogle(station, cb) {
       var d = havKm(station, { lat: r.geometry.location.lat(), lon: r.geometry.location.lng() });
       if (d < bestD) { best = r; bestD = d; }
     }
-    if (bestD > 0.25) { cb(null, false); return; } // >250m — likely wrong place
+    if (bestD > 0.25) {
+      lastPlacesError = "Nearest Google place is " + Math.round(bestD * 1000) + " m away — skipped.";
+      cb(null, false);
+      return;
+    }
+    // Do NOT request current_opening_hours — not supported in JS Places Library
     svc.getDetails({
       placeId: best.place_id,
-      fields: ["place_id", "name", "opening_hours", "current_opening_hours", "utc_offset_minutes"]
+      fields: ["place_id", "name", "opening_hours", "utc_offset_minutes"]
     }, function (place, st2) {
-      if (st2 !== google.maps.places.PlacesServiceStatus.OK || !place) { cb(null, false); return; }
-      var oh = place.current_opening_hours || place.opening_hours;
-      if (!oh) { cb(null, false); return; }
-      var openNow = typeof oh.isOpen === "function" ? !!oh.isOpen() : !!oh.open_now;
+      if (st2 !== google.maps.places.PlacesServiceStatus.OK || !place) {
+        lastPlacesError = "Place details: " + st2;
+        cb(null, false);
+        return;
+      }
+      var oh = place.opening_hours;
+      if (!oh) {
+        lastPlacesError = "Google place has no opening hours.";
+        cb(null, false);
+        return;
+      }
+      var openNow = openFromOpeningHours(oh);
+      if (openNow == null) openNow = false;
       var info = {
-        openNow: openNow,
-        text: (oh.weekday_text || []).join(" · "),
+        openNow: !!openNow,
+        text: weekdayTextFrom(oh),
         placeId: place.place_id,
         name: place.name,
         at: Date.now(),
-        distM: Math.round(bestD * 1000)
+        distM: Math.round(bestD * 1000),
+        source: "google-legacy"
       };
-      gHoursCache[key] = info;
-      try { sessionStorage.setItem("cngHours." + key, JSON.stringify(info)); } catch (e) {}
+      lastPlacesError = "";
+      cacheGoogleHours(key, info);
       cb(info, false);
     });
+  });
+}
+
+function enrichHoursFromGoogle(station, cb) {
+  if (!(window.google && google.maps)) { cb(null, true); return; }
+  var key = stationKey(station);
+  if (gHoursCache[key] && Date.now() - gHoursCache[key].at < 6 * 3600 * 1000) {
+    cb(gHoursCache[key], true);
+    return;
+  }
+
+  // Prefer Places API (New) via Place.searchNearby — works when only New is enabled
+  var tryNew = google.maps.importLibrary
+    ? google.maps.importLibrary("places").then(function (lib) {
+        var Place = lib.Place;
+        if (!Place || !Place.searchNearby) throw new Error("Place.searchNearby unavailable");
+        return Place.searchNearby({
+          fields: ["id", "displayName", "location"],
+          locationRestriction: { center: { lat: station.lat, lng: station.lon }, radius: 250 },
+          includedTypes: ["gas_station"],
+          maxResultCount: 5,
+          rankPreference: lib.SearchNearbyRankPreference
+            ? lib.SearchNearbyRankPreference.DISTANCE
+            : "DISTANCE"
+        }).then(function (res) {
+          var places = (res && res.places) || [];
+          if (!places.length) throw new Error("No gas_station within 250 m");
+          function placeLatLon(p) {
+            var loc = p && p.location;
+            if (!loc) return null;
+            var la = typeof loc.lat === "function" ? loc.lat() : loc.lat;
+            var lo = typeof loc.lng === "function" ? loc.lng() : loc.lng;
+            if (!isFinite(la) || !isFinite(lo)) return null;
+            return { lat: la, lon: lo };
+          }
+          var best = places[0];
+          var bestD = 1e9;
+          places.forEach(function (p) {
+            var ll = placeLatLon(p);
+            if (!ll) return;
+            var d = havKm(station, ll);
+            if (d < bestD) { best = p; bestD = d; }
+          });
+          if (bestD > 0.25) throw new Error("Nearest Google place " + Math.round(bestD * 1000) + " m away");
+          var place = best.id && best.fetchFields ? best : new Place({ id: best.id });
+          return place.fetchFields({
+            fields: ["id", "displayName", "regularOpeningHours", "utcOffsetMinutes"]
+          }).then(function () {
+            var oh = place.regularOpeningHours;
+            if (!oh) throw new Error("No opening hours on matched place");
+            var finish = function (openNow) {
+              var dn = place.displayName;
+              var info = {
+                openNow: !!openNow,
+                text: weekdayTextFrom(oh),
+                placeId: place.id,
+                name: (dn && (dn.text || dn)) || "",
+                at: Date.now(),
+                distM: Math.round(bestD * 1000),
+                source: "google-new"
+              };
+              lastPlacesError = "";
+              cacheGoogleHours(key, info);
+              cb(info, false);
+            };
+            if (typeof place.isOpen === "function") {
+              return Promise.resolve(place.isOpen()).then(function (v) {
+                if (typeof v === "boolean") finish(v);
+                else {
+                  var sync = openFromOpeningHours(oh);
+                  finish(sync == null ? false : sync);
+                }
+              });
+            }
+            var sync2 = openFromOpeningHours(oh);
+            finish(sync2 == null ? false : sync2);
+          });
+        });
+      })
+    : Promise.reject(new Error("importLibrary missing"));
+
+  tryNew.catch(function (err) {
+    lastPlacesError = (err && err.message) ? err.message : String(err);
+    // Fall back to legacy PlacesService (needs Places API legacy / Places Library)
+    try {
+      enrichHoursLegacy(station, key, function (info, fromCache) {
+        if (!info && lastPlacesError) {
+          setStatus("Google hours: " + lastPlacesError + " — using dataset hours.");
+        }
+        cb(info, fromCache);
+      });
+    } catch (e2) {
+      lastPlacesError = (e2 && e2.message) ? e2.message : String(e2);
+      setStatus("Google hours: " + lastPlacesError + " — using dataset hours.");
+      cb(null, false);
+    }
   });
 }
 
