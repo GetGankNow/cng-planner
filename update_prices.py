@@ -632,7 +632,7 @@ def gather_cng_candidates(
     at_gas: dict[int, dict],
 ) -> list[list[dict]]:
     """Build per-station CNG quotes from every feed; caller picks freshest."""
-    now = datetime.utcnow()
+    now = utcnow()
     out: list[list[dict]] = [[] for _ in stations]
 
     # Spatial indexes
