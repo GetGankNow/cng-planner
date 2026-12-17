@@ -833,13 +833,34 @@ function dealOriginForRow(r, idx, list) {
 
 function dealOptsForRow(r, idx, list) {
   var opts = {};
+  if (typeof r.legFromAlong === "number") opts.fromAlong = r.legFromAlong;
   if (idx > 0) {
     // After a prior refill the car leaves with a full CNG tank
     opts.tankKm = tankFullKm();
     var prev = list && list[idx - 1];
     if (prev && typeof prev.petrolLeftAfter === "number") opts.petrolKm = prev.petrolLeftAfter;
+    if (opts.fromAlong == null && prev && typeof prev.alongKm === "number") {
+      opts.fromAlong = prev.alongKm;
+    }
+  } else if (opts.fromAlong == null) {
+    opts.fromAlong = 0;
   }
   return opts;
+}
+
+/** True when alt can replace itinerary stopIdx on the current route. */
+function altAppliesToStop(stopIdx, alt) {
+  if (!lastItinerary || !lastRoute || !alt) return false;
+  stopIdx = +stopIdx;
+  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) return false;
+  var altKey = stationKey(alt);
+  if (stationKey(lastItinerary.stops[stopIdx].s) === altKey) return false;
+  for (var i = 0; i < lastItinerary.stops.length; i++) {
+    if (i === stopIdx) continue;
+    if (stationKey(lastItinerary.stops[i].s) === altKey) return false;
+  }
+  var built = buildForcedStopRow(alt, itineraryLegContext(lastItinerary, stopIdx));
+  return !!(built && built.hop);
 }
 
 function priceDealHtml(deal, stopIdx) {
@@ -848,17 +869,15 @@ function priceDealHtml(deal, stopIdx) {
   if (
     lastItinerary && lastItinerary.stops &&
     stopIdx != null && stopIdx >= 0 && stopIdx < lastItinerary.stops.length &&
-    deal.alt
+    deal.alt &&
+    altAppliesToStop(stopIdx, deal.alt)
   ) {
     var altKey = stationKey(deal.alt);
-    var curKey = stationKey(lastItinerary.stops[stopIdx].s);
-    if (altKey !== curKey) {
-      actions =
-        '<div class="deal-actions">' +
-          '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
-          '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
-        "</div>";
-    }
+    actions =
+      '<div class="deal-actions">' +
+        '<button type="button" class="use-alt" data-stop-idx="' + stopIdx +
+        '" data-alt-key="' + esc(altKey) + '">Use cheaper stop</button>' +
+      "</div>";
   }
   return (
     '<div class="advice deal">' +
@@ -917,9 +936,9 @@ function buildForcedStopRow(station, ctx) {
   var cum = buildPathCumKm(lastRoute.path);
   var proj = projectOnRoute(lastRoute.path, cum, station);
   var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
-  // Allow a slightly wider corridor for explicit user picks
-  if (proj.offKm > Math.max(corridorKm, 12)) return { error: "too_far_off_route" };
-  if (!(proj.alongKm > ctx.fromAlong + 5)) return { error: "not_ahead" };
+  // Explicit user picks get a wider corridor / shorter ahead gap than auto planning
+  if (proj.offKm > Math.max(corridorKm, 22)) return { error: "too_far_off_route" };
+  if (!(proj.alongKm > ctx.fromAlong + 2)) return { error: "not_ahead" };
   if (lastRoute.distanceKm > 0 && proj.alongKm >= lastRoute.distanceKm - 2) {
     return { error: "past_destination" };
   }
@@ -930,7 +949,9 @@ function buildForcedStopRow(station, ctx) {
     hwy: station.highwayScore >= 50,
     noExit: noTollExit(station)
   };
-  var hop = scoreCorridorHop(cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer);
+  var hop = scoreCorridorHop(
+    cand, ctx.fromAlong, ctx.tank, ctx.petrolLeft, ctx.reserve, ctx.prefer, 2
+  );
   if (!hop) return { error: "unreachable" };
   var eta = new Date(ctx.leaveAt.getTime() + driveMinutes(hop.d, ctx.speed) * 60000);
   hop.eta = eta;
@@ -1215,7 +1236,10 @@ function applyItineraryStopOverride(stopIdx, altKey) {
     return false;
   }
   stopIdx = +stopIdx;
-  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) return false;
+  if (!(stopIdx >= 0) || stopIdx >= lastItinerary.stops.length) {
+    setStatus("That stop is no longer on the trip plan.");
+    return false;
+  }
   var alt = findStationByKey(altKey);
   if (!alt) {
     setStatus("Could not find that alternative station.");
@@ -1295,22 +1319,30 @@ function revertItineraryStop(stopIdx) {
 }
 
 function bindItineraryAltButtons(root) {
+  // Kept for call sites; clicks are handled by document delegation below.
   if (!root) return;
-  root.querySelectorAll("button.use-alt").forEach(function (btn) {
-    btn.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      applyItineraryStopOverride(btn.getAttribute("data-stop-idx"), btn.getAttribute("data-alt-key"));
-    });
-  });
-  root.querySelectorAll("button.revert-stop").forEach(function (btn) {
-    btn.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      revertItineraryStop(btn.getAttribute("data-stop-idx"));
-    });
-  });
 }
+
+document.addEventListener("click", function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var useBtn = t.closest("button.use-alt");
+  if (useBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    applyItineraryStopOverride(
+      useBtn.getAttribute("data-stop-idx"),
+      useBtn.getAttribute("data-alt-key")
+    );
+    return;
+  }
+  var revBtn = t.closest("button.revert-stop");
+  if (revBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    revertItineraryStop(revBtn.getAttribute("data-stop-idx"));
+  }
+});
 
 /* ---------- Opening hours (prefer CAT / CNG line; Google Places on demand) ---------- */
 var TZ_BY_CC = { DE: "Europe/Berlin", AT: "Europe/Vienna", IT: "Europe/Rome", GR: "Europe/Athens" };
@@ -1813,7 +1845,7 @@ function nextAfterRefillCandidates(from, tankKm, petrolKm, reservePct, preferHig
   return out;
 }
 
-function buildNextHopHtml(r) {
+function buildNextHopHtml(r, stopIdx) {
   var speed = +document.getElementById("avgSpeed").value || 85;
   var reserve = +document.getElementById("reserve").value || 0;
   var petrolLeft = +document.getElementById("petrolKm").value || 0;
@@ -1840,9 +1872,14 @@ function buildNextHopHtml(r) {
     REFILL_MIN + " min refill<br>Usable with " + reserve + "% reserve: CNG ~" + Math.round(cngUsable) +
     " km · petrol ~" + Math.round(petrolUsable) + " km · total ~" + Math.round(totalUsable) + " km</p>";
 
-  // Cheaper fill than this stop (from current position / prior stop)
-  var dealHere = priceDealForStop(dealOriginForRow(r, 0, lastList), r, {});
-  if (dealHere) hopHtml += priceDealHtml(dealHere, lastItinerary ? 0 : null);
+  // Cheaper fill than this stop (override the selected itinerary stop when possible)
+  var hereIdx = (typeof stopIdx === "number" && stopIdx >= 0) ? stopIdx : null;
+  var dealHere = priceDealForStop(
+    dealOriginForRow(r, hereIdx != null ? hereIdx : 0, lastList),
+    r,
+    hereIdx != null ? dealOptsForRow(r, hereIdx, lastList) : {}
+  );
+  if (dealHere) hopHtml += priceDealHtml(dealHere, hereIdx);
 
   if (!nextList.length) {
     hopHtml += '<p class="hop-line">No further CNG within total usable range (~' + Math.round(totalUsable) +
@@ -1866,9 +1903,19 @@ function buildNextHopHtml(r) {
     if (openNext.open === false) hopHtml += '<br><span style="color:var(--sys-red)">Likely closed at arrival — pick another stop or arrive earlier.</span>';
     hopHtml += "</p>";
 
-    // After refill: cheaper next stop (exit or petrol stretch) if savings are significant
-    var dealNext = priceDealForStop(r.s, n, { tankKm: tank, petrolKm: petrolLeft, reservePct: reserve });
-    if (dealNext) hopHtml += priceDealHtml(dealNext, null);
+    // After refill: cheaper next stop — override itinerary stop after the selected one
+    var nextStopIdx =
+      (hereIdx != null && lastItinerary && lastItinerary.stops &&
+        hereIdx + 1 < lastItinerary.stops.length)
+        ? hereIdx + 1
+        : null;
+    var dealNext = priceDealForStop(r.s, n, {
+      tankKm: tank,
+      petrolKm: petrolLeft,
+      reservePct: reserve,
+      fromAlong: typeof r.alongKm === "number" ? r.alongKm : undefined
+    });
+    if (dealNext) hopHtml += priceDealHtml(dealNext, nextStopIdx);
 
     if (!nextList.usesMostTank) {
       var bestCng = nextList.bestCngOnly;
@@ -1914,7 +1961,7 @@ function selectStation(idx) {
   if (!lastList || !lastList[idx]) return;
   var r = lastList[idx];
   selectedStationKey = stationKey(r.s);
-  var hop = buildNextHopHtml(r);
+  var hop = buildNextHopHtml(r, idx);
   render(lastList);
   var html = hop.html;
   if (lastItinerary && lastItinerary.stops && lastItinerary.stops.length) {
@@ -2272,9 +2319,10 @@ function corridorStationsSorted(path, routeKm, corridorKm) {
  * Score a corridor candidate for the next refill stop from `fromAlong`,
  * aiming to arrive near CNG reserve% (use most of the tank).
  */
-function scoreCorridorHop(cand, fromAlong, tankKm, petrolKm, reservePct, preferHighway) {
+function scoreCorridorHop(cand, fromAlong, tankKm, petrolKm, reservePct, preferHighway, minLegKm) {
   var legKm = cand.alongKm - fromAlong;
-  if (!(legKm > 5)) return null;
+  var minLeg = minLegKm != null ? +minLegKm : 5;
+  if (!(legKm > minLeg)) return null;
   var tank = Math.max(0, +tankKm || 0);
   var petrol = Math.max(0, +petrolKm || 0);
   var reserve = Math.max(0, Math.min(50, +reservePct || 0));
@@ -3831,8 +3879,10 @@ assert "Use cheaper stop" in html
 assert "Use auto stop" in html
 assert "deal-text" in html
 assert "use-alt" in html
+assert "altAppliesToStop" in html
 assert "applyItineraryStopOverride" in html
 assert "planFullItineraryFromAlong" in html
+assert 'closest("button.use-alt")' in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
