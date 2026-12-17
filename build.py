@@ -732,6 +732,16 @@ function priceDealForStop(from, row, opts) {
   var leaveAt = opts.leaveAt instanceof Date
     ? opts.leaveAt
     : (row.leaveAt instanceof Date ? row.leaveAt : new Date());
+  var corridorKm = opts.corridorKm != null
+    ? +opts.corridorKm
+    : (+document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM);
+  if (!(corridorKm > 0)) corridorKm = CORRIDOR_DEFAULT_KM;
+  var fromAlong = opts.fromAlong != null ? +opts.fromAlong
+    : (typeof row.legFromAlong === "number" ? row.legFromAlong : null);
+  var hereAlong = typeof row.alongKm === "number" ? row.alongKm : null;
+  var routeCum = (lastRoute && lastRoute.path) ? buildPathCumKm(lastRoute.path) : null;
+  // How far along-route an alt may sit from this stop (still a substitute, not a leap abroad)
+  var alongSlack = Math.max(35, Math.min(cngU * 0.35, 90));
 
   var selfKey = stationKey(here);
   var best = null;
@@ -747,6 +757,24 @@ function priceDealForStop(from, row, opts) {
 
     var d = havKm(from, alt);
     if (!(d > 1)) continue;
+
+    var altOff = null;
+    var altAlong = null;
+    if (routeCum) {
+      var proj = projectOnRoute(lastRoute.path, routeCum, alt);
+      // Corridor width = max km off the planned road — hard limit for deals
+      if (proj.offKm > corridorKm) continue;
+      altOff = proj.offKm;
+      altAlong = proj.alongKm;
+      if (fromAlong != null && !(altAlong > fromAlong + 1)) continue;
+      if (hereAlong != null) {
+        if (altAlong > hereAlong + alongSlack) continue;
+        if (altAlong < hereAlong - alongSlack) continue;
+      }
+    } else {
+      // No route: only suggest stations near this stop (corridor width as radius)
+      if (havKm(here, alt) > corridorKm) continue;
+    }
 
     // Don't suggest a deal that would be closed when you arrive
     var etaAlt = new Date(leaveAt.getTime() + driveMinutes(d, speed) * 60000);
@@ -770,16 +798,9 @@ function priceDealForStop(from, row, opts) {
     var net = saveFill - petrolCost;
     if (!isSignificantSave(saveFill, fillHere, net)) continue;
 
-    // Soft prefer: stay near corridor when primary is along-route
-    var offPenalty = 0;
-    if (row.alongKm != null && lastRoute && lastRoute.path) {
-      // cheap air-distance-to-dest proxy: prefer alts not far behind/ahead of primary
-      var dest = lastRoute.dest;
-      if (dest) {
-        var primAlong = havKm(from, here);
-        var altAlong = d;
-        offPenalty = Math.abs(altAlong - primAlong) * 0.02;
-      }
+    var offPenalty = altOff != null ? altOff * 8 : 0;
+    if (hereAlong != null && altAlong != null) {
+      offPenalty += Math.abs(altAlong - hereAlong) * 0.05;
     }
 
     var kind;
@@ -969,8 +990,7 @@ function itineraryLegContext(plan, stopIdx) {
 
 /**
  * Build a hop for an explicit user pick (Use cheaper stop).
- * Matches priceDealForStop reachability: air distance from the previous stop /
- * origin, not strict corridor polyline distance (which rejected most deal alts).
+ * Must stay within Corridor width (km) of the route, same as deal suggestions.
  */
 function buildUserPickStopRow(station, ctx) {
   if (!lastRoute || !lastRoute.path || !station) return { error: "unreachable" };
@@ -985,6 +1005,8 @@ function buildUserPickStopRow(station, ctx) {
 
   var cum = buildPathCumKm(lastRoute.path);
   var proj = projectOnRoute(lastRoute.path, cum, station);
+  var corridorKm = +document.getElementById("corridorKm").value || CORRIDOR_DEFAULT_KM;
+  if (proj.offKm > corridorKm) return { error: "too_far_off_route" };
   var routeKm = lastRoute.distanceKm || 0;
   var alongKm = proj.alongKm;
   // Keep stop ordered after the previous one on the route timeline
@@ -4106,6 +4128,7 @@ assert "planFullTrip" in html
 assert "corridorStationsSorted" in html
 assert "priceDealForStop" in html
 assert "openAlt.open === false" in html
+assert "proj.offKm > corridorKm" in html
 assert "advice deal" in html
 assert "Use cheaper stop" in html
 assert "Use auto stop" in html
