@@ -301,6 +301,12 @@ input[type=number],input[type=password],input[type=text],select{
 .petrol strong{color:var(--label);font-weight:600}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
 .advice{font-size:13px;line-height:18px;margin:6px 0 0;color:var(--label-2)}
+.advice.deal{
+  margin-top:8px;padding:8px 10px;border-radius:10px;
+  background:rgba(52,199,89,.12);color:var(--sys-green);font-weight:500;
+}
+.pill.deal{background:rgba(52,199,89,.18);color:var(--sys-green)}
+.next-hop .advice.deal{font-size:14px;line-height:19px}
 .card.msg{padding:16px;margin-top:var(--section-gap)}
 .card.msg strong{display:block;font-size:17px;font-weight:600;margin:0 0 4px}
 
@@ -629,6 +635,200 @@ function pinColor(r) {
 }
 function tollLabel(s) {
   return s.tollLabel || (noTollExit(s) ? "No toll exit" : "Exit + re-enter toll");
+}
+
+/* ---------- Price deals: cheaper exit / petrol bridge to cheaper CNG ---------- */
+var PRICE_SAVE_EUR_MIN = 4;   // net € saved to call it significant
+var PRICE_SAVE_PCT_MIN = 0.10; // or ≥10% cheaper fill
+var PRICE_FALLBACK_PETROL_EUR_L = 1.85;
+var pricedStationsCache = null;
+
+function parsePriceNum(str) {
+  if (str == null || str === "") return null;
+  var m = String(str).replace(",", ".").match(/(\d+(?:\.\d+)?)\s*€/);
+  if (!m) return null;
+  var n = +m[1];
+  return isFinite(n) && n > 0 ? n : null;
+}
+
+function cngKgFull() {
+  if (META && META.cngKg != null && +META.cngKg > 0) return +META.cngKg;
+  var per100 = (META.defaults && META.defaults.cngPer100) || 4.7;
+  var km = (META.defaults && META.defaults.cngKmFull) || 400;
+  return per100 * km / 100;
+}
+
+function petrolLitersPerKm() {
+  var per100 = (META.defaults && META.defaults.petrolPer100) || 6.0;
+  return per100 / 100;
+}
+
+function fillCostEur(s) {
+  var p = parsePriceNum(s && s.price);
+  if (p == null) return null;
+  return p * cngKgFull();
+}
+
+function petrolEuroPerLiter(s) {
+  var p = parsePriceNum(s && s.petrolPrice);
+  return p != null ? p : PRICE_FALLBACK_PETROL_EUR_L;
+}
+
+function pricedStations() {
+  if (pricedStationsCache) return pricedStationsCache;
+  pricedStationsCache = [];
+  for (var i = 0; i < STATIONS.length; i++) {
+    if (parsePriceNum(STATIONS[i].price) != null) pricedStationsCache.push(STATIONS[i]);
+  }
+  return pricedStationsCache;
+}
+
+function isSignificantSave(saveFill, fillHere, net) {
+  if (!(net > 0) || !(saveFill > 0) || !(fillHere > 0)) return false;
+  if (net >= PRICE_SAVE_EUR_MIN) return true;
+  if (saveFill / fillHere >= PRICE_SAVE_PCT_MIN && net >= 2) return true;
+  return false;
+}
+
+/**
+ * Suggest a significantly cheaper CNG fill than `row.s`, either by exiting
+ * (still on CNG) or by burning petrol after CNG usable range hits reserve.
+ * @returns {null|{kind, alt, saveFill, net, pct, petrolNeeded, d, text}}
+ */
+function priceDealForStop(from, row, opts) {
+  opts = opts || {};
+  if (!from || !row || !row.s) return null;
+  var here = row.s;
+  var fillHere = fillCostEur(here);
+  var priceHere = parsePriceNum(here.price);
+  if (fillHere == null || priceHere == null) return null;
+
+  var reserve = opts.reservePct != null ? +opts.reservePct : (+document.getElementById("reserve").value || 0);
+  var tankKm = opts.tankKm != null ? +opts.tankKm : (+document.getElementById("cngKm").value || tankFullKm());
+  var petrolKm = opts.petrolKm != null ? +opts.petrolKm : (+document.getElementById("petrolKm").value || 0);
+  if (!(tankKm > 0)) return null;
+
+  var cngU = usable(tankKm, reserve);
+  var petU = usable(petrolKm, reserve);
+  if (cngU + petU < 1) return null;
+
+  var selfKey = stationKey(here);
+  var best = null;
+
+  var list = pricedStations();
+  for (var i = 0; i < list.length; i++) {
+    var alt = list[i];
+    if (stationKey(alt) === selfKey) continue;
+    var priceAlt = parsePriceNum(alt.price);
+    var fillAlt = fillCostEur(alt);
+    if (priceAlt == null || fillAlt == null) continue;
+    if (!(priceAlt < priceHere * (1 - PRICE_SAVE_PCT_MIN * 0.5))) continue; // at least ~5% cheaper/kg
+
+    var d = havKm(from, alt);
+    if (!(d > 1)) continue;
+
+    var fuel = "cng";
+    var petrolNeeded = 0;
+    if (d > cngU + 0.5) {
+      if (d > cngU + petU + 0.5) continue;
+      fuel = "petrol-bridge";
+      petrolNeeded = d - cngU;
+    }
+
+    var saveFill = fillHere - fillAlt;
+    if (!(saveFill > 0)) continue;
+    var petrolCost = 0;
+    if (fuel === "petrol-bridge") {
+      petrolCost = petrolNeeded * petrolLitersPerKm() * petrolEuroPerLiter(alt);
+    }
+    var net = saveFill - petrolCost;
+    if (!isSignificantSave(saveFill, fillHere, net)) continue;
+
+    // Soft prefer: stay near corridor when primary is along-route
+    var offPenalty = 0;
+    if (row.alongKm != null && lastRoute && lastRoute.path) {
+      // cheap air-distance-to-dest proxy: prefer alts not far behind/ahead of primary
+      var dest = lastRoute.dest;
+      if (dest) {
+        var primAlong = havKm(from, here);
+        var altAlong = d;
+        offPenalty = Math.abs(altAlong - primAlong) * 0.02;
+      }
+    }
+
+    var kind;
+    if (fuel === "petrol-bridge") kind = "petrol_bridge";
+    else if (noTollExit(here) && !noTollExit(alt)) kind = "cheaper_exit";
+    else kind = "cheaper_cng";
+
+    var score = net * 100 - (fuel === "petrol-bridge" ? 40 : 0) - d * 0.15 - offPenalty;
+    // Prefer network/no_toll alts when user prefers no exit — but still allow exit deals
+    var prefer = document.getElementById("mode") && document.getElementById("mode").value === "highway";
+    if (prefer && noTollExit(alt)) score += 15;
+    if (prefer && kind === "cheaper_exit") score -= 8;
+
+    if (!best || score > best.score) {
+      best = {
+        kind: kind,
+        alt: alt,
+        d: d,
+        fuel: fuel,
+        petrolNeeded: petrolNeeded,
+        saveFill: saveFill,
+        petrolCost: petrolCost,
+        net: net,
+        pct: saveFill / fillHere,
+        priceHere: priceHere,
+        priceAlt: priceAlt,
+        score: score
+      };
+    }
+  }
+
+  if (!best) return null;
+  best.text = formatPriceDeal(best, here);
+  return best;
+}
+
+function formatPriceDeal(deal, here) {
+  var alt = deal.alt;
+  var name = alt.name + (alt.street ? " · " + alt.street : "");
+  var save = "Save ~€" + Math.round(deal.net);
+  var prices = "€" + deal.priceAlt.toFixed(2) + "/kg vs €" + deal.priceHere.toFixed(2) + "/kg here";
+  if (deal.kind === "petrol_bridge") {
+    return save + " net: run ~" + Math.ceil(deal.petrolNeeded) +
+      " km on petrol after CNG reserve to fill at " + name + " (" + prices +
+      "). Petrol bridge ~€" + deal.petrolCost.toFixed(1) + ".";
+  }
+  if (deal.kind === "cheaper_exit") {
+    return save + ": exit for " + name + " (" + prices + ", " + deal.d.toFixed(0) +
+      " km, still on CNG). Toll exit/re-enter may add a casello ticket.";
+  }
+  return save + ": fill at " + name + " instead (" + prices + ", " + deal.d.toFixed(0) + " km on CNG).";
+}
+
+function dealOriginForRow(r, idx, list) {
+  if (list && idx > 0 && list[idx - 1] && list[idx - 1].s) return list[idx - 1].s;
+  // Nearby / radius results: always from current position
+  if (r && r.alongKm == null && lastPos) return lastPos;
+  if (lastRoute && lastRoute.origin) return lastRoute.origin;
+  return lastPos;
+}
+
+function dealOptsForRow(r, idx, list) {
+  var opts = {};
+  if (idx > 0) {
+    // After a prior refill the car leaves with a full CNG tank
+    opts.tankKm = tankFullKm();
+    var prev = list && list[idx - 1];
+    if (prev && typeof prev.petrolLeftAfter === "number") opts.petrolKm = prev.petrolLeftAfter;
+  }
+  return opts;
+}
+
+function priceDealHtml(deal) {
+  if (!deal || !deal.text) return "";
+  return '<div class="advice deal">' + esc(deal.text) + "</div>";
 }
 
 /* ---------- Opening hours (prefer CAT / CNG line; Google Places on demand) ---------- */
@@ -1158,6 +1358,10 @@ function buildNextHopHtml(r) {
     REFILL_MIN + " min refill<br>Usable with " + reserve + "% reserve: CNG ~" + Math.round(cngUsable) +
     " km · petrol ~" + Math.round(petrolUsable) + " km · total ~" + Math.round(totalUsable) + " km</p>";
 
+  // Cheaper fill than this stop (from current position / prior stop)
+  var dealHere = priceDealForStop(dealOriginForRow(r, 0, lastList), r, {});
+  if (dealHere) hopHtml += priceDealHtml(dealHere);
+
   if (!nextList.length) {
     hopHtml += '<p class="hop-line">No further CNG within total usable range (~' + Math.round(totalUsable) +
       " km) from here.</p>";
@@ -1179,6 +1383,10 @@ function buildNextHopHtml(r) {
     }
     if (openNext.open === false) hopHtml += '<br><span style="color:var(--sys-red)">Likely closed at arrival — pick another stop or arrive earlier.</span>';
     hopHtml += "</p>";
+
+    // After refill: cheaper next stop (exit or petrol stretch) if savings are significant
+    var dealNext = priceDealForStop(r.s, n, { tankKm: tank, petrolKm: petrolLeft, reservePct: reserve });
+    if (dealNext) hopHtml += priceDealHtml(dealNext);
 
     if (!nextList.usesMostTank) {
       var bestCng = nextList.bestCngOnly;
@@ -1330,6 +1538,9 @@ function render(list) {
     } else {
       advice = "Drive ~" + Math.ceil(r.petrolNeeded) + " km on petrol after CNG empty, then refill CNG.";
     }
+    var fromDeal = dealOriginForRow(r, i, filtered);
+    var deal = priceDealForStop(fromDeal, r, dealOptsForRow(r, i, filtered));
+    if (deal) pills.push('<span class="pill deal">Save ~€' + Math.round(deal.net) + "</span>");
     const hintBits = [];
     if (s.miseName) hintBits.push("ADS " + esc(s.miseName));
     if (s.highwayHint) hintBits.push(esc(s.highwayHint));
@@ -1351,6 +1562,7 @@ function render(list) {
       priceHtml +
       hint +
       '<div class="advice">' + esc(advice) + "</div>" +
+      priceDealHtml(deal) +
       '<div class="station-actions">' +
         '<button type="button" class="pick" data-pick="' + origIdx + '">' +
           (sel ? "Selected · see plan above" : (isItinerary ? "Select · next after this stop" : "Select · next after refill")) +
@@ -1789,6 +2001,8 @@ function buildFullItineraryHtml(plan, dest) {
       html += '<br><span class="meta">' + esc(String(r.openAt.text).slice(0, 100)) + "</span>";
     }
     html += "</p>";
+    var deal = priceDealForStop(dealOriginForRow(r, i, plan.stops), r, dealOptsForRow(r, i, plan.stops));
+    if (deal) html += priceDealHtml(deal);
   });
 
   if (plan.destReachable) {
@@ -3090,6 +3304,8 @@ assert "rankStationsAlongRoute" in html
 assert "planFullItinerary" in html
 assert "planFullTrip" in html
 assert "corridorStationsSorted" in html
+assert "priceDealForStop" in html
+assert "advice deal" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
 assert "startQuery" in html
