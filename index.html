@@ -245,9 +245,16 @@ input[type=number],input[type=password],input[type=text],select{
 }
 .station-actions .pick{background:var(--tint);color:#fff}
 .station-actions .maps{background:var(--fill);color:var(--tint)}
-#nextHop{display:none;margin-top:var(--section-gap)}
-#nextHop.show{display:block}
-#nextHop .hop-line{margin:8px 0 0;font-size:15px;line-height:20px}
+.next-hop{
+  display:none;margin:10px var(--list-inset) 0;padding:14px var(--row-pad-x);
+  background:var(--surface);border-radius:var(--list-radius);
+  border:.5px solid color-mix(in srgb, var(--tint) 28%, var(--separator));
+}
+.next-hop.show{display:block}
+.next-hop strong{font-size:17px;line-height:22px}
+.next-hop .meta{margin:6px 0 0;font-size:13px;line-height:18px;color:var(--label-2)}
+.next-hop .hop-line{margin:10px 0 0;font-size:15px;line-height:20px}
+.station.selected .pick{opacity:.72}
 .pill.closed{background:rgba(255,59,48,.14);color:var(--sys-red)}
 .pill.unknown{background:var(--fill);color:var(--label-2)}
 .meta{color:var(--label-2);font-size:13px;line-height:18px;margin:0 0 6px}
@@ -372,8 +379,8 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
   </div>
 
   <div class="section-label" id="resultsLabel" style="display:none">Stations</div>
+  <div id="nextHop" class="next-hop" style="display:none" aria-live="polite"></div>
   <div id="results" class="list"></div>
-  <div id="nextHop" class="card msg" style="display:none"></div>
 
   <div class="scroll-edge" aria-hidden="true"></div>
   <div class="toolbar" id="actionDock" role="toolbar" aria-label="Location">
@@ -850,17 +857,28 @@ function openPill(st) {
 function showNextHop(html) {
   var el = document.getElementById("nextHop");
   if (!el) return;
-  if (!html) { el.classList.remove("show"); el.style.display = "none"; el.innerHTML = ""; return; }
+  if (!html) {
+    el.classList.remove("show");
+    el.style.display = "none";
+    el.innerHTML = "";
+    return;
+  }
   el.innerHTML = html;
   el.style.display = "block";
   el.classList.add("show");
 }
 
-function selectStation(idx) {
-  if (!lastList || !lastList[idx]) return;
-  var r = lastList[idx];
-  selectedStationKey = stationKey(r.s);
-  render(lastList);
+function scrollHopIntoView() {
+  var el = document.getElementById("nextHop");
+  if (!el || !el.classList.contains("show")) return;
+  try {
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    el.scrollIntoView(true);
+  }
+}
+
+function buildNextHopHtml(r) {
   var speed = +document.getElementById("avgSpeed").value || 85;
   var reserve = +document.getElementById("reserve").value || 0;
   var petrolLeft = +document.getElementById("petrolKm").value || 0;
@@ -869,7 +887,6 @@ function selectStation(idx) {
   var now = new Date();
   var etaHere = new Date(now.getTime() + driveMinutes(r.d, speed) * 60000);
   var openHere = stationOpenAt(r.s, etaHere);
-  // Petrol left after reaching this stop
   if (r.fuel === "petrol-bridge") petrolLeft = Math.max(0, petrolLeft - r.petrolNeeded);
   var afterRefillAt = new Date(etaHere.getTime() + REFILL_MIN * 60000);
   var nextList = rankStations(
@@ -887,7 +904,6 @@ function selectStation(idx) {
 
   if (!nextList.length) {
     hopHtml += '<p class="hop-line">No further CNG within a full tank from here.</p>';
-    showNextHop(hopHtml);
   } else {
     var n = nextList[0];
     var etaNext = new Date(afterRefillAt.getTime() + driveMinutes(n.d, speed) * 60000);
@@ -899,7 +915,6 @@ function selectStation(idx) {
     hopHtml += "<br>CNG left on arrival ~" + Math.max(0, rangeLeft).toFixed(0) + " km (after " + reserve + "% reserve)";
     if (openNext.open === false) hopHtml += '<br><span style="color:var(--sys-red)">Likely closed at arrival — pick another stop or arrive earlier.</span>';
     hopHtml += "</p>";
-    // Suggest first open alternative if top is closed
     if (openNext.open === false) {
       for (var i = 1; i < nextList.length; i++) {
         var alt = nextList[i];
@@ -913,16 +928,26 @@ function selectStation(idx) {
       }
     }
     hopHtml += '<div class="station-actions"><a class="maps" href="' + mapsUrl(n.s) + '" target="_blank" rel="noopener">Open next in Maps</a></div>';
-    showNextHop(hopHtml);
   }
+  return { html: hopHtml, nextList: nextList };
+}
+
+function selectStation(idx) {
+  if (!lastList || !lastList[idx]) return;
+  var r = lastList[idx];
+  selectedStationKey = stationKey(r.s);
+  var hop = buildNextHopHtml(r);
+  render(lastList);
+  showNextHop(hop.html);
+  scrollHopIntoView();
 
   // Live Google hours for this stop (and next) when Places is available — refresh once when new
   enrichHoursFromGoogle(r.s, function (info, fromCache) {
     if (!info || fromCache || selectedStationKey !== stationKey(r.s)) return;
     selectStation(idx);
   });
-  if (nextList[0]) {
-    enrichHoursFromGoogle(nextList[0].s, function (info, fromCache) {
+  if (hop.nextList[0]) {
+    enrichHoursFromGoogle(hop.nextList[0].s, function (info, fromCache) {
       if (!info || fromCache || selectedStationKey !== stationKey(r.s)) return;
       selectStation(idx);
     });
@@ -999,7 +1024,9 @@ function render(list) {
       hint +
       '<div class="advice">' + esc(advice) + "</div>" +
       '<div class="station-actions">' +
-        '<button type="button" class="pick" data-pick="' + origIdx + '">Select · next after refill</button>' +
+        '<button type="button" class="pick" data-pick="' + origIdx + '">' +
+          (sel ? "Selected · see plan above" : "Select · next after refill") +
+        "</button>" +
         '<a class="maps" href="' + mapsUrl(s) + '" target="_blank" rel="noopener">Maps</a>' +
       "</div></div>";
   }).join("");
