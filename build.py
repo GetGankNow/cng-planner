@@ -332,6 +332,7 @@ input[type=number],input[type=password],input[type=text],select{
 .gm-style .gm-style-iw-c{border-radius:14px!important}
 
 details.map-key{border-top:.5px solid var(--separator)}
+#rangePanel.map-key{border-top:0;margin-top:var(--section-gap)}
 details.map-key summary{
   list-style:none;cursor:pointer;
   min-height:var(--row-min);
@@ -342,42 +343,48 @@ details.map-key summary{
 details.map-key summary::-webkit-details-marker{display:none}
 details.map-key summary::after{content:"›";color:var(--label-3);font-size:20px;transform:rotate(90deg)}
 details.map-key[open] summary::after{transform:rotate(-90deg)}
-#mapsKeyPanel .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 var(--row-pad-x) 14px}
-#mapsKeyPanel .btns button{
+#mapsKeyPanel .btns,#rangePanel > .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 var(--row-pad-x) 14px}
+#mapsKeyPanel .btns button,#rangePanel > .btns button{
   appearance:none;border:0;border-radius:999px;padding:12px;
   font-size:15px;font-weight:600;background:var(--fill);color:var(--tint);
 }
 #mapsKeyPanel .row{display:block;padding:0 var(--row-pad-x) 8px}
 
-#destSearchWrap{position:relative;padding:10px var(--row-pad-x) 4px}
-#destQuery{
-  width:100%;border:0;padding:8px 0;background:transparent;outline:none;
+.place-search-wrap{position:relative;padding:10px var(--row-pad-x) 4px}
+.place-search-wrap > label{display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px}
+.place-search-row{display:flex;gap:8px;align-items:center}
+.place-query{
+  flex:1;width:100%;border:0;padding:8px 0;background:transparent;outline:none;
   font-size:17px;line-height:22px;letter-spacing:-.41px;color:var(--label);
 }
-#destPicked{
+.place-search-btn{
+  appearance:none;border:0;border-radius:999px;padding:8px 14px;background:var(--fill);color:var(--tint);
+  font:600 14px/1.2 var(--font);cursor:pointer;flex-shrink:0;
+}
+.place-picked{
   display:none;margin:0 var(--row-pad-x) 8px;font-size:13px;line-height:18px;color:var(--label-2);
 }
-#destPicked.show{display:block}
-#destResults{
+.place-picked.show{display:block}
+.place-results{
   display:none;margin:0 var(--row-pad-x) 10px;border-radius:12px;overflow:hidden;
   background:var(--fill);border:.5px solid var(--separator);
 }
-#destResults.show{display:block}
-#destResults button{
+.place-results.show{display:block}
+.place-results button{
   display:block;width:100%;text-align:left;appearance:none;border:0;border-bottom:.5px solid var(--separator);
   background:transparent;padding:12px 14px;font:400 15px/20px var(--font);color:var(--label);cursor:pointer;
 }
-#destResults button:last-child{border-bottom:0}
-#destResults button:active{background:var(--surface)}
-#destResults .dest-sub{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--label-2)}
+.place-results button:last-child{border-bottom:0}
+.place-results button:active{background:var(--surface)}
+.place-results .dest-sub{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--label-2)}
 </style>
 </head>
 <body>
   <h1 class="page-title">CNG Planner</h1>
   <p class="page-sub">Green = no toll exit · Orange = exit + re-enter</p>
 
-  <div class="section-label">Range</div>
-  <div class="group">
+  <details class="map-key group" id="rangePanel" open>
+    <summary>Range</summary>
     <div class="row">
       <div class="field">
         <label for="cngKm">CNG remaining</label>
@@ -410,6 +417,11 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         <option value="1">Hide closed</option>
       </select>
     </div>
+    <div class="btns">
+      <button type="button" id="saveRangeBtn">Save</button>
+      <button type="button" id="clearRangeBtn">Reset</button>
+    </div>
+    <p class="footer-note">Saved in this browser. Tap the Range header to hide.</p>
     <details class="map-key" id="mapsKeyPanel">
       <summary>Google Maps API key</summary>
       <div class="row" style="display:block;padding:0 16px 8px">
@@ -421,20 +433,30 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
       </div>
       <p class="footer-note">Hidden when the password server injects the key.</p>
     </details>
-  </div>
+  </details>
 
   <div class="section-label">Along route</div>
   <div class="group">
-    <div id="destSearchWrap">
-      <label for="destQuery" style="display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px">Destination</label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input id="destQuery" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-          placeholder="e.g. Bari port, Igoumenitsa ferry" style="flex:1" />
-        <button type="button" id="destSearchBtn" style="appearance:none;border:0;border-radius:999px;padding:8px 14px;background:var(--fill);color:var(--tint);font:600 14px/1.2 var(--font);cursor:pointer;flex-shrink:0">Search</button>
+    <div class="place-search-wrap" id="startSearchWrap">
+      <label for="startQuery">Start point</label>
+      <div class="place-search-row">
+        <input id="startQuery" class="place-query" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          placeholder="e.g. Athens, Igoumenitsa" />
+        <button type="button" id="startSearchBtn" class="place-search-btn">Search</button>
       </div>
     </div>
-    <p id="destPicked"></p>
-    <div id="destResults" role="listbox" aria-label="Destination matches"></div>
+    <p id="startPicked" class="place-picked"></p>
+    <div id="startResults" class="place-results" role="listbox" aria-label="Start point matches"></div>
+    <div class="place-search-wrap" id="destSearchWrap">
+      <label for="destQuery">Destination</label>
+      <div class="place-search-row">
+        <input id="destQuery" class="place-query" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          placeholder="e.g. Bari port, Ancona" />
+        <button type="button" id="destSearchBtn" class="place-search-btn">Search</button>
+      </div>
+    </div>
+    <p id="destPicked" class="place-picked"></p>
+    <div id="destResults" class="place-results" role="listbox" aria-label="Destination matches"></div>
     <div class="field-row">
       <label for="corridorKm">Corridor width (km)</label>
       <input id="corridorKm" type="number" inputmode="decimal" min="1" max="25" step="1" value="5" />
@@ -448,7 +470,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         CNG along route
       </button>
     </div>
-    <p class="footer-note">Place search for ports, cities, addresses (not CNG stations). Plan full trip chains CNG stops ~one tank apart along the corridor, checking range + opening hours at each ETA. Uses Google Places if enabled on your key; otherwise Photon/OpenStreetMap.</p>
+    <p class="footer-note">Start + destination: tap Search or press Enter (iPhone keyboard Search) — no live autosuggest. Plan full trip chains CNG stops ~one tank apart. Uses Google Places if enabled; otherwise Photon/OpenStreetMap.</p>
   </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>
@@ -487,6 +509,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
 const META = __META__;
 const STATIONS = __STATIONS__;
 const KEY_STORAGE = "cngPlanner.gmapsKey";
+const RANGE_STORAGE = "cngPlanner.range";
 if (window.__CNG_SERVER__) {
   var _panel = document.getElementById("mapsKeyPanel");
   if (_panel) _panel.style.display = "none";
@@ -1781,28 +1804,61 @@ function buildFullItineraryHtml(plan, dest) {
 }
 
 var lastItinerary = null; // planFullItinerary result when Plan full trip is on
+var selectedStart = null; // { lat, lon, label } — temporary along-route origin
 var selectedDest = null; // { lat, lon, label }
-var destSearchTimer = null;
 
-function setSelectedDest(dest) {
-  selectedDest = dest;
-  var picked = document.getElementById("destPicked");
-  var results = document.getElementById("destResults");
+function placeUi(kind) {
+  if (kind === "start") {
+    return {
+      kind: "start",
+      queryId: "startQuery",
+      pickedId: "startPicked",
+      resultsId: "startResults",
+      searchBtnId: "startSearchBtn",
+      prefix: "From",
+      noun: "start point"
+    };
+  }
+  return {
+    kind: "dest",
+    queryId: "destQuery",
+    pickedId: "destPicked",
+    resultsId: "destResults",
+    searchBtnId: "destSearchBtn",
+    prefix: "Going to",
+    noun: "destination"
+  };
+}
+
+function getSelectedPlace(kind) {
+  return kind === "start" ? selectedStart : selectedDest;
+}
+
+function setSelectedPlace(kind, place) {
+  if (kind === "start") selectedStart = place;
+  else selectedDest = place;
+  var ui = placeUi(kind);
+  var picked = document.getElementById(ui.pickedId);
+  var results = document.getElementById(ui.resultsId);
   if (results) results.classList.remove("show");
   if (!picked) return;
-  if (!dest) {
+  if (!place) {
     picked.classList.remove("show");
     picked.textContent = "";
     return;
   }
-  picked.textContent = "Going to · " + dest.label;
+  picked.textContent = ui.prefix + " · " + place.label;
   picked.classList.add("show");
-  var q = document.getElementById("destQuery");
-  if (q && dest.label) q.value = dest.label;
+  var q = document.getElementById(ui.queryId);
+  if (q && place.label) q.value = place.label;
 }
 
-function showDestResults(hits) {
-  var box = document.getElementById("destResults");
+function setSelectedDest(dest) { setSelectedPlace("dest", dest); }
+function setSelectedStart(start) { setSelectedPlace("start", start); }
+
+function showPlaceResults(kind, hits) {
+  var ui = placeUi(kind);
+  var box = document.getElementById(ui.resultsId);
   if (!box) return;
   if (!hits || !hits.length) {
     box.classList.remove("show");
@@ -1810,45 +1866,52 @@ function showDestResults(hits) {
     return;
   }
   box.innerHTML = hits.map(function (h, i) {
-    return '<button type="button" role="option" data-dest="' + i + '">' +
+    return '<button type="button" role="option" data-place="' + i + '">' +
       esc(h.label) +
       (h.sub ? '<span class="dest-sub">' + esc(h.sub) + "</span>" : "") +
       "</button>";
   }).join("");
   box.classList.add("show");
-  box.querySelectorAll("[data-dest]").forEach(function (btn) {
+  box.querySelectorAll("[data-place]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var hit = hits[+btn.getAttribute("data-dest")];
+      var hit = hits[+btn.getAttribute("data-place")];
       if (!hit) return;
-      pickDestinationHit(hit);
+      pickPlaceHit(kind, hit);
     });
   });
 }
 
-function pickDestinationHit(hit) {
+function showDestResults(hits) { showPlaceResults("dest", hits); }
+
+function pickPlaceHit(kind, hit) {
+  var ui = placeUi(kind);
   if (hit.lat != null && hit.lon != null && isFinite(hit.lat) && isFinite(hit.lon)) {
-    setSelectedDest({ lat: hit.lat, lon: hit.lon, label: hit.label });
-    setStatus("Destination set · " + hit.label);
-    return Promise.resolve(selectedDest);
+    setSelectedPlace(kind, { lat: hit.lat, lon: hit.lon, label: hit.label });
+    if (kind === "start") lastPos = { lat: hit.lat, lon: hit.lon };
+    setStatus((kind === "start" ? "Start" : "Destination") + " set · " + hit.label);
+    return Promise.resolve(getSelectedPlace(kind));
   }
   if (!hit.placeId && !hit.placePrediction) {
     setStatus("That result has no coordinates.");
     return Promise.reject(new Error("No coordinates"));
   }
-  setStatus("Loading place…");
+  setStatus("Loading " + ui.noun + "…");
   return ensureGoogleMaps()
     .then(function () { return placeDetailsGoogle(hit); })
     .then(function (place) {
       var label = place.label || hit.label;
-      setSelectedDest({ lat: place.lat, lon: place.lon, label: label });
-      setStatus("Destination set · " + label);
-      return selectedDest;
+      setSelectedPlace(kind, { lat: place.lat, lon: place.lon, label: label });
+      if (kind === "start") lastPos = { lat: place.lat, lon: place.lon };
+      setStatus((kind === "start" ? "Start" : "Destination") + " set · " + label);
+      return getSelectedPlace(kind);
     })
     .catch(function (err) {
       setStatus((err && err.message) || "Could not load place details.");
       throw err;
     });
 }
+
+function pickDestinationHit(hit) { return pickPlaceHit("dest", hit); }
 
 var lastGooglePlacesError = "";
 var googlePlacesBlocked = false; // true after REQUEST_DENIED — skip Google next time
@@ -1872,9 +1935,13 @@ function placeMatchScore(hit, q) {
   return score;
 }
 
+function searchBiasPos() {
+  return selectedStart || lastPos || (lastRoute && lastRoute.origin) || null;
+}
+
 function rankHitsNearTrip(hits, q) {
   if (!hits || !hits.length) return hits || [];
-  var origin = lastPos || (lastRoute && lastRoute.origin) || null;
+  var origin = searchBiasPos();
   return hits.slice().sort(function (a, b) {
     var sa = placeMatchScore(a, q);
     var sb = placeMatchScore(b, q);
@@ -1886,7 +1953,8 @@ function rankHitsNearTrip(hits, q) {
 
 function geocodePhoton(q) {
   var url = "https://photon.komoot.io/api/?limit=8&q=" + encodeURIComponent(q);
-  if (lastPos) url += "&lat=" + lastPos.lat + "&lon=" + lastPos.lon;
+  var bias = searchBiasPos();
+  if (bias) url += "&lat=" + bias.lat + "&lon=" + bias.lon;
   return fetch(url).then(function (res) {
     if (!res.ok) throw new Error("Photon HTTP " + res.status);
     return res.json();
@@ -1910,9 +1978,10 @@ function geocodePhoton(q) {
 function geocodeNominatim(q) {
   var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&countrycodes=" +
     DEST_COUNTRYCODES + "&q=" + encodeURIComponent(q);
-  if (lastPos) {
-    var west = lastPos.lon - 12, east = lastPos.lon + 12;
-    var north = lastPos.lat + 10, south = lastPos.lat - 10;
+  var bias = searchBiasPos();
+  if (bias) {
+    var west = bias.lon - 12, east = bias.lon + 12;
+    var north = bias.lat + 10, south = bias.lat - 10;
     url += "&viewbox=" + west + "," + north + "," + east + "," + south + "&bounded=0";
   }
   return fetch(url, { headers: { Accept: "application/json" } }).then(function (res) {
@@ -1959,10 +2028,11 @@ function geocodeGoogle(q) {
     }
     var geo = new google.maps.Geocoder();
     var req = { address: q };
-    if (lastPos) {
+    var bias = searchBiasPos();
+    if (bias) {
       req.bounds = new google.maps.LatLngBounds(
-        { lat: lastPos.lat - 8, lng: lastPos.lon - 10 },
-        { lat: lastPos.lat + 8, lng: lastPos.lon + 10 }
+        { lat: bias.lat - 8, lng: bias.lon - 10 },
+        { lat: bias.lat + 8, lng: bias.lon + 10 }
       );
     }
     geo.geocode(req, function (results, status) {
@@ -2005,9 +2075,10 @@ function placesAutocompleteGoogle(q) {
       includedRegionCodes: ["it", "gr", "de", "at", "al", "hr", "me", "si", "ch", "fr"],
       sessionToken: destAutocompleteSession || undefined
     };
-    if (lastPos) {
-      req.locationBias = { lat: lastPos.lat, lng: lastPos.lon };
-      req.origin = { lat: lastPos.lat, lng: lastPos.lon };
+    var bias = searchBiasPos();
+    if (bias) {
+      req.locationBias = { lat: bias.lat, lng: bias.lon };
+      req.origin = { lat: bias.lat, lng: bias.lon };
     }
     return AutocompleteSuggestion.fetchAutocompleteSuggestions(req).then(function (res) {
       var suggestions = (res && res.suggestions) || [];
@@ -2073,8 +2144,9 @@ function placesTextSearchNew(q) {
       fields: ["displayName", "formattedAddress", "location", "id"],
       maxResultCount: 6
     };
-    if (lastPos) {
-      req.locationBias = { lat: lastPos.lat, lng: lastPos.lon };
+    var bias = searchBiasPos();
+    if (bias) {
+      req.locationBias = { lat: bias.lat, lng: bias.lon };
     }
     return Place.searchByText(req).then(function (res) {
       var places = (res && res.places) || [];
@@ -2129,19 +2201,67 @@ function searchDestination(q) {
     });
 }
 
-function resolveDestination() {
-  if (selectedDest && isFinite(selectedDest.lat) && isFinite(selectedDest.lon)) {
-    return Promise.resolve(selectedDest);
+function resolvePlaceFromField(kind) {
+  var ui = placeUi(kind);
+  var selected = getSelectedPlace(kind);
+  if (selected && isFinite(selected.lat) && isFinite(selected.lon)) {
+    return Promise.resolve(selected);
   }
-  var q = (document.getElementById("destQuery") && document.getElementById("destQuery").value) || "";
+  var q = (document.getElementById(ui.queryId) && document.getElementById(ui.queryId).value) || "";
   q = q.trim();
-  if (q.length < 2) return Promise.reject(new Error("Search a destination first (e.g. Bari port)."));
+  if (q.length < 2) {
+    return Promise.reject(new Error(
+      kind === "start"
+        ? "Search a start point first, or Use Location."
+        : "Search a destination first (e.g. Bari port)."
+    ));
+  }
   return searchDestination(q).then(function (hits) {
     if (!hits.length) throw new Error("No places found for “" + q + "”.");
-    if (hits.length === 1) return pickDestinationHit(hits[0]);
-    showDestResults(hits);
-    throw new Error("Pick a destination from the matches, then tap CNG along route.");
+    if (hits.length === 1) return pickPlaceHit(kind, hits[0]);
+    showPlaceResults(kind, hits);
+    throw new Error("Pick a " + ui.noun + " from the matches, then tap CNG along route.");
   });
+}
+
+function resolveDestination() {
+  return resolvePlaceFromField("dest");
+}
+
+function gpsOriginOnce() {
+  return new Promise(function (resolve, reject) {
+    if (!navigator.geolocation) {
+      reject(new Error("No GPS — search a start point, or Use Location / Enter Coords."));
+      return;
+    }
+    setStatus("Getting GPS for route start…");
+    navigator.geolocation.getCurrentPosition(
+      function (p) {
+        resolve({ lat: p.coords.latitude, lon: p.coords.longitude, label: "Current location" });
+      },
+      function () {
+        reject(new Error("GPS failed — search a start point, or Use Location / Enter Coords."));
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
+    );
+  });
+}
+
+function resolveOrigin() {
+  if (selectedStart && isFinite(selectedStart.lat) && isFinite(selectedStart.lon)) {
+    return Promise.resolve(selectedStart);
+  }
+  var q = (document.getElementById("startQuery") && document.getElementById("startQuery").value) || "";
+  q = q.trim();
+  if (q.length >= 2) return resolvePlaceFromField("start");
+  if (lastPos && isFinite(lastPos.lat) && isFinite(lastPos.lon)) {
+    return Promise.resolve({
+      lat: lastPos.lat,
+      lon: lastPos.lon,
+      label: (lastPos.label) || "Current position"
+    });
+  }
+  return gpsOriginOnce();
 }
 
 function runAlongRoute(origin, dest) {
@@ -2649,91 +2769,73 @@ document.getElementById("manualBtn").onclick = function () {
   if (!isFinite(a) || !isFinite(b)) { setStatus("Invalid coordinates"); return; }
   run({ lat: a, lon: b });
 };
-(function initDestSearch() {
-  var input = document.getElementById("destQuery");
-  var searchBtn = document.getElementById("destSearchBtn");
-  if (!input) return;
-  function runPlaceSearch(q) {
-    setStatus("Searching “" + q + "”…");
-    return searchDestination(q).then(function (hits) {
-      if (!hits.length) {
-        setStatus("No places found for “" + q + "”.");
-        showDestResults([]);
-        return;
-      }
-      var note = "";
-      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
-        note = " · Google Places denied on key — using OpenStreetMap";
-      }
-      if (hits.length === 1) {
-        return pickDestinationHit(hits[0]).then(function () {
-          if (note) setStatus((document.getElementById("status").textContent || "") + note);
-        });
-      }
-      showDestResults(hits);
-      setStatus("Pick a destination match" + note + ".");
-    }).catch(function (err) {
-      setStatus((err && err.message) || "Destination search failed.");
+(function initPlaceSearchFields() {
+  function wire(kind) {
+    var ui = placeUi(kind);
+    var input = document.getElementById(ui.queryId);
+    var searchBtn = document.getElementById(ui.searchBtnId);
+    if (!input) return;
+    function runPlaceSearch(q) {
+      setStatus("Searching “" + q + "”…");
+      return searchDestination(q).then(function (hits) {
+        if (!hits.length) {
+          setStatus("No places found for “" + q + "”.");
+          showPlaceResults(kind, []);
+          return;
+        }
+        var note = "";
+        if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+          note = " · Google Places denied on key — using OpenStreetMap";
+        }
+        if (hits.length === 1) {
+          return pickPlaceHit(kind, hits[0]).then(function () {
+            if (note) setStatus((document.getElementById("status").textContent || "") + note);
+          });
+        }
+        showPlaceResults(kind, hits);
+        setStatus("Pick a " + ui.noun + " match" + note + ".");
+      }).catch(function (err) {
+        setStatus((err && err.message) || (ui.noun + " search failed."));
+      });
+    }
+    // Typing only clears selection — search runs on Enter / Search button
+    input.addEventListener("input", function () {
+      setSelectedPlace(kind, null);
+      showPlaceResults(kind, []);
     });
-  }
-  input.addEventListener("input", function () {
-    selectedDest = null;
-    var picked = document.getElementById("destPicked");
-    if (picked) { picked.classList.remove("show"); picked.textContent = ""; }
-    var q = input.value.trim();
-    if (destSearchTimer) clearTimeout(destSearchTimer);
-    if (q.length < 2) { showDestResults([]); return; }
-    // Photon suggestions while typing (works without Google Places API)
-    destSearchTimer = setTimeout(function () {
-      geocodePhoton(q)
-        .then(function (hits) { if (input.value.trim() === q) showDestResults(hits); })
-        .catch(function () {
-          if (!getMapsKey()) return;
-          ensureGoogleMaps()
-            .then(function () { return placesAutocompleteGoogle(q); })
-            .then(function (hits) { if (input.value.trim() === q) showDestResults(hits); })
-            .catch(function () {});
-        });
-    }, 320);
-  });
-  input.addEventListener("keydown", function (e) {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    var q = input.value.trim();
-    if (q.length < 2) return;
-    runPlaceSearch(q);
-  });
-  if (searchBtn) {
-    searchBtn.addEventListener("click", function () {
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
       var q = input.value.trim();
       if (q.length < 2) {
-        setStatus("Type a place first (e.g. Bari port).");
+        setStatus("Type a " + ui.noun + " first.");
         return;
       }
       runPlaceSearch(q);
     });
+    if (searchBtn) {
+      searchBtn.addEventListener("click", function () {
+        var q = input.value.trim();
+        if (q.length < 2) {
+          setStatus("Type a " + ui.noun + " first.");
+          return;
+        }
+        runPlaceSearch(q);
+      });
+    }
   }
+  wire("start");
+  wire("dest");
 })();
 
 document.getElementById("routeAlongBtn").onclick = function () {
-  function go(o) {
-    resolveDestination().then(function (dest) {
-      return runAlongRoute(o, dest);
-    }).catch(function (err) {
-      setStatus((err && err.message) || "Along-route search failed.");
+  resolveOrigin().then(function (origin) {
+    return resolveDestination().then(function (dest) {
+      return runAlongRoute(origin, dest);
     });
-  }
-  if (lastPos) { go(lastPos); return; }
-  setStatus("Getting GPS for route start…");
-  if (!navigator.geolocation) {
-    setStatus("No GPS — Use Location or Enter Coords first, then CNG along route.");
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(
-    function (p) { go({ lat: p.coords.latitude, lon: p.coords.longitude }); },
-    function () { setStatus("GPS failed — Use Location / Enter Coords, then try again."); },
-    { enableHighAccuracy: true, timeout: 20000, maximumAge: 15000 }
-  );
+  }).catch(function (err) {
+    setStatus((err && err.message) || "Along-route search failed.");
+  });
 };
 ["cngKm", "petrolKm", "reserve", "mode", "avgSpeed", "openOnly", "corridorKm", "planFullTrip"].forEach(function (id) {
   var el = document.getElementById(id);
@@ -2782,6 +2884,76 @@ document.getElementById("routeAlongBtn").onclick = function () {
     if (lastPos) run(lastPos);
   };
 })();
+
+(function initRangeStorage() {
+  var RANGE_IDS = ["cngKm", "petrolKm", "mode", "reserve", "avgSpeed", "openOnly"];
+  function defaultRange() {
+    var d = (META && META.defaults) || {};
+    return {
+      cngKm: d.cngKmFull != null ? d.cngKmFull : 400,
+      petrolKm: d.petrolKmFull != null ? d.petrolKmFull : 120,
+      mode: "nearest",
+      reserve: d.reservePct != null ? d.reservePct : 5,
+      avgSpeed: 110,
+      openOnly: "0"
+    };
+  }
+  function readRangeFromDom() {
+    var o = {};
+    RANGE_IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) o[id] = el.value;
+    });
+    return o;
+  }
+  function applyRange(o) {
+    if (!o || typeof o !== "object") return;
+    RANGE_IDS.forEach(function (id) {
+      if (o[id] == null) return;
+      var el = document.getElementById(id);
+      if (el) el.value = String(o[id]);
+    });
+  }
+  function saveRange() {
+    try {
+      localStorage.setItem(RANGE_STORAGE, JSON.stringify(readRangeFromDom()));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function loadRange() {
+    try {
+      var raw = localStorage.getItem(RANGE_STORAGE);
+      if (!raw) return false;
+      applyRange(JSON.parse(raw));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  loadRange();
+  var saveBtn = document.getElementById("saveRangeBtn");
+  var clearBtn = document.getElementById("clearRangeBtn");
+  if (saveBtn) {
+    saveBtn.onclick = function () {
+      if (saveRange()) setStatus("Range settings saved in this browser.");
+      else setStatus("Could not save range settings.");
+    };
+  }
+  if (clearBtn) {
+    clearBtn.onclick = function () {
+      try { localStorage.removeItem(RANGE_STORAGE); } catch (e) {}
+      applyRange(defaultRange());
+      setStatus("Range reset to defaults.");
+      if (lastPos) {
+        if (lastRoute && lastRoute.dest) {
+          runAlongRoute(lastPos, lastRoute.dest).catch(function () { run(lastPos); });
+        } else run(lastPos);
+      }
+    };
+  }
+})();
 </script>
 </body>
 </html>
@@ -2807,6 +2979,9 @@ assert "planFullTrip" in html
 assert "corridorStationsSorted" in html
 assert "Add stop in Maps" in html
 assert "destQuery" in html
+assert "startQuery" in html
+assert "RANGE_STORAGE" in html
+assert "rangePanel" in html
 assert "searchDestination" in html
 assert 'id="destLat"' not in html
 print("HTML sanity OK")

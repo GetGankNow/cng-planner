@@ -1,0 +1,14 @@
+---
+description: After finishing code changes, commit (if needed) and push to GitHub every time.
+alwaysApply: true
+---
+
+# Always push to GitHub
+
+Whenever you finish making changes in this repo:
+
+1. Commit the relevant changed files (follow the normal git safety protocol; only skip files that look like secrets).
+2. Push to `origin` on the current branch without waiting to be asked.
+3. Include the GitHub / Pages URL in the reply when useful.
+
+Do this after every substantive edit session, not only when the user says "push".
