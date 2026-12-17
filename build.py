@@ -394,7 +394,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
   <h1 class="page-title">CNG Planner</h1>
   <p class="page-sub">Green = no toll exit · Orange = exit + re-enter</p>
 
-  <details class="map-key group" id="rangePanel" open>
+  <details class="map-key group" id="rangePanel">
     <summary>Range</summary>
     <div class="row">
       <div class="field">
@@ -443,7 +443,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
       <button type="button" id="saveRangeBtn">Save</button>
       <button type="button" id="clearRangeBtn">Reset</button>
     </div>
-    <p class="footer-note">Saved in this browser. Tap the Range header to hide.</p>
+    <p class="footer-note">Settings and open/closed state are saved in this browser. Tap the Range header to hide.</p>
   </details>
 
   <div class="section-label">Along route</div>
@@ -3216,6 +3216,8 @@ document.getElementById("routeAlongBtn").onclick = function () {
 
 (function initRangeStorage() {
   var RANGE_IDS = ["cngKm", "petrolKm", "mode", "reserve", "avgSpeed", "openOnly"];
+  var RANGE_OPEN_STORAGE = "cngPlanner.rangeOpen";
+  var panel = document.getElementById("rangePanel");
   function defaultRange() {
     var d = (META && META.defaults) || {};
     return {
@@ -3261,7 +3263,30 @@ document.getElementById("routeAlongBtn").onclick = function () {
       return false;
     }
   }
+  function savePanelOpen() {
+    if (!panel) return;
+    try {
+      localStorage.setItem(RANGE_OPEN_STORAGE, panel.open ? "1" : "0");
+    } catch (e) {}
+  }
+  function loadPanelOpen() {
+    if (!panel) return;
+    try {
+      var v = localStorage.getItem(RANGE_OPEN_STORAGE);
+      if (v === null) {
+        panel.open = false;
+        return;
+      }
+      panel.open = v === "1";
+    } catch (e) {
+      panel.open = false;
+    }
+  }
   loadRange();
+  loadPanelOpen();
+  if (panel) {
+    panel.addEventListener("toggle", savePanelOpen);
+  }
   var saveBtn = document.getElementById("saveRangeBtn");
   var clearBtn = document.getElementById("clearRangeBtn");
   if (saveBtn) {
@@ -3313,7 +3338,9 @@ assert "destQuery" in html
 assert "startQuery" in html
 assert "startUseGps" in html
 assert "RANGE_STORAGE" in html
+assert "cngPlanner.rangeOpen" in html
 assert "rangePanel" in html
+assert 'id="rangePanel">' in html
 assert "searchDestination" in html
 assert 'id="destLat"' not in html
 print("HTML sanity OK")
