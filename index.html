@@ -1484,11 +1484,32 @@ var lastGooglePlacesError = "";
 var googlePlacesBlocked = false; // true after REQUEST_DENIED — skip Google next time
 var DEST_COUNTRYCODES = "it,gr,de,at,al,hr,me,si,ch,fr,mk,rs,ba,xk";
 
-function rankHitsNearTrip(hits) {
+function placeMatchScore(hit, q) {
+  q = String(q || "").toLowerCase().trim();
+  var label = String((hit && hit.label) || "").toLowerCase();
+  var sub = String((hit && hit.sub) || "").toLowerCase();
+  var hay = label + " " + sub;
+  var score = 0;
+  if (label === q) score += 100;
+  if (label.indexOf(q) === 0) score += 40;
+  if (hay.indexOf(q) !== -1) score += 30;
+  q.split(/\s+/).forEach(function (tok) {
+    if (tok.length > 1 && hay.indexOf(tok) !== -1) score += 12;
+  });
+  // Prefer ferry / port POIs for port searches
+  if (/\bport|porto|ferry|terminal|hafen|liman\b/i.test(q) &&
+      /\bport|porto|ferry|terminal|hafen|liman\b/i.test(hay)) score += 25;
+  return score;
+}
+
+function rankHitsNearTrip(hits, q) {
   if (!hits || !hits.length) return hits || [];
   var origin = lastPos || (lastRoute && lastRoute.origin) || null;
-  if (!origin) return hits;
   return hits.slice().sort(function (a, b) {
+    var sa = placeMatchScore(a, q);
+    var sb = placeMatchScore(b, q);
+    if (sb !== sa) return sb - sa;
+    if (!origin) return 0;
     return havKm(origin, a) - havKm(origin, b);
   });
 }
@@ -1512,7 +1533,7 @@ function geocodePhoton(q) {
         sub: parts.slice(1).join(", ") || (p.osm_value || "place")
       };
     }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
-    return rankHitsNearTrip(hits).slice(0, 6);
+    return rankHitsNearTrip(hits, q).slice(0, 6);
   });
 }
 
@@ -1536,17 +1557,27 @@ function geocodeNominatim(q) {
         sub: r.type || r.addresstype || "place"
       };
     }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
-    return rankHitsNearTrip(hits).slice(0, 6);
+    return rankHitsNearTrip(hits, q).slice(0, 6);
   });
 }
 
 function geocodeOpenStreet(q) {
-  // Photon first (good for ports / POIs), Nominatim with EU country bias as backup
-  return geocodePhoton(q).then(function (hits) {
-    if (hits && hits.length) return hits;
-    return geocodeNominatim(q);
-  }).catch(function () {
-    return geocodeNominatim(q);
+  // Merge Photon + Nominatim, rank by name match then distance
+  return Promise.all([
+    geocodePhoton(q).catch(function () { return []; }),
+    geocodeNominatim(q).catch(function () { return []; })
+  ]).then(function (both) {
+    var seen = {};
+    var merged = [];
+    both.forEach(function (list) {
+      (list || []).forEach(function (h) {
+        var key = h.lat.toFixed(3) + "," + h.lon.toFixed(3);
+        if (seen[key]) return;
+        seen[key] = true;
+        merged.push(h);
+      });
+    });
+    return rankHitsNearTrip(merged, q).slice(0, 6);
   });
 }
 
