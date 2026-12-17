@@ -403,7 +403,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
     <div id="destSearchWrap">
       <label for="destQuery" style="display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px">Destination</label>
       <input id="destQuery" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-        placeholder="Search place — e.g. Igoumenitsa, Bari, Nürnberg" />
+        placeholder="Google Maps search — e.g. Bari port, Igoumenitsa ferry" />
     </div>
     <p id="destPicked"></p>
     <div id="destResults" role="listbox" aria-label="Destination matches"></div>
@@ -416,7 +416,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         CNG along route
       </button>
     </div>
-    <p class="footer-note">Search a destination, then route from your location. Uses Google geocode when Maps is loaded, otherwise OpenStreetMap Nominatim. For ferries, search the port (Igoumenitsa / Bari).</p>
+    <p class="footer-note">General place search (ports, cities, addresses) via Google Places when your Maps key is set; otherwise OpenStreetMap. Not limited to CNG stations.</p>
   </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>
@@ -1460,27 +1460,34 @@ function showDestResults(hits) {
     btn.addEventListener("click", function () {
       var hit = hits[+btn.getAttribute("data-dest")];
       if (!hit) return;
-      setSelectedDest({ lat: hit.lat, lon: hit.lon, label: hit.label });
+      pickDestinationHit(hit);
     });
   });
 }
 
-function searchStationsLocal(q) {
-  q = String(q || "").trim().toLowerCase();
-  if (q.length < 2) return [];
-  var out = [];
-  for (var i = 0; i < STATIONS.length && out.length < 6; i++) {
-    var s = STATIONS[i];
-    var hay = ((s.name || "") + " " + (s.street || "") + " " + (s.city || "") + " " + (s.country || "")).toLowerCase();
-    if (hay.indexOf(q) === -1) continue;
-    out.push({
-      lat: s.lat,
-      lon: s.lon,
-      label: s.name + (s.street ? " · " + s.street : ""),
-      sub: "CNG station" + (s.country ? " · " + s.country : "")
-    });
+function pickDestinationHit(hit) {
+  if (hit.lat != null && hit.lon != null && isFinite(hit.lat) && isFinite(hit.lon)) {
+    setSelectedDest({ lat: hit.lat, lon: hit.lon, label: hit.label });
+    setStatus("Destination set · " + hit.label);
+    return Promise.resolve(selectedDest);
   }
-  return out;
+  if (!hit.placeId) {
+    setStatus("That result has no coordinates.");
+    return Promise.reject(new Error("No coordinates"));
+  }
+  setStatus("Loading place…");
+  return ensureGoogleMaps()
+    .then(function () { return placeDetailsGoogle(hit.placeId); })
+    .then(function (place) {
+      var label = place.label || hit.label;
+      setSelectedDest({ lat: place.lat, lon: place.lon, label: label });
+      setStatus("Destination set · " + label);
+      return selectedDest;
+    })
+    .catch(function (err) {
+      setStatus((err && err.message) || "Could not load place details.");
+      throw err;
+    });
 }
 
 function geocodeNominatim(q) {
@@ -1495,7 +1502,7 @@ function geocodeNominatim(q) {
         lat: +r.lat,
         lon: +r.lon,
         label: r.display_name || q,
-        sub: (r.type || r.addresstype || "place") + (r.namedetails ? "" : "")
+        sub: r.type || r.addresstype || "place"
       };
     }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
   });
@@ -1508,12 +1515,19 @@ function geocodeGoogle(q) {
       return;
     }
     var geo = new google.maps.Geocoder();
-    geo.geocode({ address: q }, function (results, status) {
+    var req = { address: q };
+    if (lastPos) {
+      req.bounds = new google.maps.LatLngBounds(
+        { lat: lastPos.lat - 8, lng: lastPos.lon - 10 },
+        { lat: lastPos.lat + 8, lng: lastPos.lon + 10 }
+      );
+    }
+    geo.geocode(req, function (results, status) {
       if (status !== "OK" || !results || !results.length) {
         reject(new Error("Geocode: " + status));
         return;
       }
-      resolve(results.slice(0, 5).map(function (r) {
+      resolve(results.slice(0, 6).map(function (r) {
         var loc = r.geometry.location;
         return {
           lat: loc.lat(),
@@ -1526,22 +1540,108 @@ function geocodeGoogle(q) {
   });
 }
 
+function placesAutocompleteGoogle(q) {
+  return new Promise(function (resolve, reject) {
+    if (!(window.google && google.maps && google.maps.places && google.maps.places.AutocompleteService)) {
+      reject(new Error("Places Autocomplete unavailable"));
+      return;
+    }
+    var svc = new google.maps.places.AutocompleteService();
+    var req = { input: q };
+    if (lastPos) {
+      req.location = new google.maps.LatLng(lastPos.lat, lastPos.lon);
+      req.radius = 2500000;
+    }
+    svc.getPlacePredictions(req, function (preds, status) {
+      if (status !== google.maps.places.PlacesServiceStatus.OK || !preds || !preds.length) {
+        reject(new Error("Autocomplete: " + status));
+        return;
+      }
+      resolve(preds.slice(0, 6).map(function (p) {
+        var main = (p.structured_formatting && p.structured_formatting.main_text) || p.description;
+        var secondary = (p.structured_formatting && p.structured_formatting.secondary_text) || "";
+        return {
+          placeId: p.place_id,
+          label: main,
+          sub: secondary || "Google Maps",
+          description: p.description
+        };
+      }));
+    });
+  });
+}
+
+function placeDetailsGoogle(placeId) {
+  return new Promise(function (resolve, reject) {
+    if (!(window.google && google.maps && google.maps.places && google.maps.places.PlacesService)) {
+      reject(new Error("Places details unavailable"));
+      return;
+    }
+    var svc = new google.maps.places.PlacesService(placesAttrDiv());
+    svc.getDetails({
+      placeId: placeId,
+      fields: ["geometry", "name", "formatted_address", "place_id"]
+    }, function (place, status) {
+      if (status !== google.maps.places.PlacesServiceStatus.OK || !place || !place.geometry) {
+        reject(new Error("Place details: " + status));
+        return;
+      }
+      resolve({
+        lat: place.geometry.location.lat(),
+        lon: place.geometry.location.lng(),
+        label: place.name || place.formatted_address || placeId,
+        sub: place.formatted_address || ""
+      });
+    });
+  });
+}
+
+function placesTextSearchNew(q) {
+  if (!(google.maps.importLibrary)) return Promise.reject(new Error("importLibrary missing"));
+  return google.maps.importLibrary("places").then(function (lib) {
+    var Place = lib.Place;
+    if (!Place || !Place.searchByText) throw new Error("Place.searchByText unavailable");
+    var req = {
+      textQuery: q,
+      fields: ["displayName", "formattedAddress", "location", "id"],
+      maxResultCount: 6
+    };
+    if (lastPos) {
+      req.locationBias = { lat: lastPos.lat, lng: lastPos.lon };
+    }
+    return Place.searchByText(req).then(function (res) {
+      var places = (res && res.places) || [];
+      if (!places.length) throw new Error("No Places text results");
+      return places.map(function (p) {
+        var loc = p.location;
+        var la = loc ? (typeof loc.lat === "function" ? loc.lat() : loc.lat) : NaN;
+        var lo = loc ? (typeof loc.lng === "function" ? loc.lng() : loc.lng) : NaN;
+        var dn = p.displayName;
+        return {
+          lat: la,
+          lon: lo,
+          placeId: p.id,
+          label: (dn && (dn.text || dn)) || p.formattedAddress || q,
+          sub: p.formattedAddress || "Google Maps"
+        };
+      }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
+    });
+  });
+}
+
+/** General Google Maps place search (ports, cities, addresses) — not CNG stations. */
 function searchDestination(q) {
   q = String(q || "").trim();
   if (q.length < 2) return Promise.resolve([]);
-  var local = searchStationsLocal(q);
-  var remote = (window.google && google.maps && google.maps.Geocoder)
-    ? geocodeGoogle(q).catch(function () { return geocodeNominatim(q); })
-    : geocodeNominatim(q);
-  return remote.then(function (hits) {
-    // Local CNG matches first, then geocode hits (dedupe by ~100m)
-    var out = local.slice();
-    hits.forEach(function (h) {
-      var dup = out.some(function (x) { return havKm(x, h) < 0.1; });
-      if (!dup) out.push(h);
+  return ensureGoogleMaps()
+    .then(function () {
+      return placesAutocompleteGoogle(q)
+        .catch(function () { return placesTextSearchNew(q); })
+        .catch(function () { return geocodeGoogle(q); });
+    })
+    .catch(function () {
+      return geocodeNominatim(q);
     });
-    return out.slice(0, 8);
-  });
 }
 
 function resolveDestination() {
@@ -1550,13 +1650,10 @@ function resolveDestination() {
   }
   var q = (document.getElementById("destQuery") && document.getElementById("destQuery").value) || "";
   q = q.trim();
-  if (q.length < 2) return Promise.reject(new Error("Search a destination first (e.g. Igoumenitsa, Bari)."));
+  if (q.length < 2) return Promise.reject(new Error("Search a destination first (e.g. Bari port)."));
   return searchDestination(q).then(function (hits) {
     if (!hits.length) throw new Error("No places found for “" + q + "”.");
-    if (hits.length === 1) {
-      setSelectedDest({ lat: hits[0].lat, lon: hits[0].lon, label: hits[0].label });
-      return selectedDest;
-    }
+    if (hits.length === 1) return pickDestinationHit(hits[0]);
     showDestResults(hits);
     throw new Error("Pick a destination from the matches, then tap CNG along route.");
   });
@@ -1877,16 +1974,38 @@ function renderGoogle(pos, list) {
   updateMapMeta("Google · green = ADS no casello · orange = exit+reenter", pos, list);
 }
 
+var googleMapsLoadWaiters = [];
 function loadGoogleMaps(key, cb) {
   if (window.google && google.maps) { cb(null); return; }
+  googleMapsLoadWaiters.push(cb || function () {});
   if (googleMapsLoading) return;
   googleMapsLoading = true;
   var s = document.createElement("script");
   s.src = "https://maps.googleapis.com/maps/api/js?key=" + encodeURIComponent(key) + "&libraries=places";
   s.async = true;
-  s.onload = function () { googleMapsLoading = false; cb(null); };
-  s.onerror = function () { googleMapsLoading = false; cb(new Error("Google Maps failed to load")); };
+  s.onload = function () {
+    googleMapsLoading = false;
+    var waiters = googleMapsLoadWaiters.splice(0, googleMapsLoadWaiters.length);
+    waiters.forEach(function (fn) { try { fn(null); } catch (e) {} });
+  };
+  s.onerror = function () {
+    googleMapsLoading = false;
+    var waiters = googleMapsLoadWaiters.splice(0, googleMapsLoadWaiters.length);
+    waiters.forEach(function (fn) { try { fn(new Error("Google Maps failed to load")); } catch (e) {} });
+  };
   document.head.appendChild(s);
+}
+
+function ensureGoogleMaps() {
+  if (window.google && google.maps) return Promise.resolve();
+  var key = getMapsKey();
+  if (!key) return Promise.reject(new Error("No Google Maps key — save one for place search, or results fall back to OpenStreetMap."));
+  return new Promise(function (resolve, reject) {
+    loadGoogleMaps(key, function (err) {
+      if (err || !(window.google && google.maps)) reject(err || new Error("Google Maps failed to load"));
+      else resolve();
+    });
+  });
 }
 
 function renderMap(pos, list) {
@@ -1976,41 +2095,46 @@ document.getElementById("manualBtn").onclick = function () {
 (function initDestSearch() {
   var input = document.getElementById("destQuery");
   if (!input) return;
+  function runPlaceSearch(q) {
+    setStatus("Searching Google Maps for “" + q + "”…");
+    return searchDestination(q).then(function (hits) {
+      if (!hits.length) {
+        setStatus("No places found for “" + q + "”.");
+        showDestResults([]);
+        return;
+      }
+      if (hits.length === 1) return pickDestinationHit(hits[0]);
+      showDestResults(hits);
+      setStatus("Pick a destination match.");
+    }).catch(function (err) {
+      setStatus((err && err.message) || "Destination search failed.");
+    });
+  }
   input.addEventListener("input", function () {
     selectedDest = null;
     var picked = document.getElementById("destPicked");
     if (picked) { picked.classList.remove("show"); picked.textContent = ""; }
     var q = input.value.trim();
     if (destSearchTimer) clearTimeout(destSearchTimer);
-    // Local station matches only while typing (Nominatim forbids autocomplete)
     if (q.length < 2) { showDestResults([]); return; }
+    // Debounced Google Places autocomplete while typing (when Maps key is available)
     destSearchTimer = setTimeout(function () {
-      var local = searchStationsLocal(q);
-      showDestResults(local);
-    }, 180);
+      if (!getMapsKey() && !(window.google && google.maps)) {
+        showDestResults([]);
+        return;
+      }
+      ensureGoogleMaps()
+        .then(function () { return placesAutocompleteGoogle(q); })
+        .then(function (hits) { showDestResults(hits); })
+        .catch(function () { showDestResults([]); });
+    }, 280);
   });
   input.addEventListener("keydown", function (e) {
     if (e.key !== "Enter") return;
     e.preventDefault();
     var q = input.value.trim();
     if (q.length < 2) return;
-    setStatus("Searching “" + q + "”…");
-    searchDestination(q).then(function (hits) {
-      if (!hits.length) {
-        setStatus("No places found for “" + q + "”.");
-        showDestResults([]);
-        return;
-      }
-      if (hits.length === 1) {
-        setSelectedDest({ lat: hits[0].lat, lon: hits[0].lon, label: hits[0].label });
-        setStatus("Destination set · " + hits[0].label);
-        return;
-      }
-      showDestResults(hits);
-      setStatus("Pick a destination match.");
-    }).catch(function (err) {
-      setStatus((err && err.message) || "Destination search failed.");
-    });
+    runPlaceSearch(q);
   });
 })();
 
