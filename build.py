@@ -728,6 +728,11 @@ function priceDealForStop(from, row, opts) {
   var petU = usable(petrolKm, reserve);
   if (cngU + petU < 1) return null;
 
+  var speed = opts.speed != null ? +opts.speed : (+document.getElementById("avgSpeed").value || 85);
+  var leaveAt = opts.leaveAt instanceof Date
+    ? opts.leaveAt
+    : (row.leaveAt instanceof Date ? row.leaveAt : new Date());
+
   var selfKey = stationKey(here);
   var best = null;
 
@@ -742,6 +747,11 @@ function priceDealForStop(from, row, opts) {
 
     var d = havKm(from, alt);
     if (!(d > 1)) continue;
+
+    // Don't suggest a deal that would be closed when you arrive
+    var etaAlt = new Date(leaveAt.getTime() + driveMinutes(d, speed) * 60000);
+    var openAlt = stationOpenAt(alt, etaAlt);
+    if (openAlt && openAlt.open === false) continue;
 
     var fuel = "cng";
     var petrolNeeded = 0;
@@ -838,6 +848,7 @@ function dealOriginForRow(r, idx, list) {
 function dealOptsForRow(r, idx, list) {
   var opts = {};
   if (typeof r.legFromAlong === "number") opts.fromAlong = r.legFromAlong;
+  if (r.leaveAt instanceof Date) opts.leaveAt = r.leaveAt;
   if (idx > 0) {
     // After a prior refill the car leaves with a full CNG tank
     opts.tankKm = tankFullKm();
@@ -845,6 +856,9 @@ function dealOptsForRow(r, idx, list) {
     if (prev && typeof prev.petrolLeftAfter === "number") opts.petrolKm = prev.petrolLeftAfter;
     if (opts.fromAlong == null && prev && typeof prev.alongKm === "number") {
       opts.fromAlong = prev.alongKm;
+    }
+    if (!(opts.leaveAt instanceof Date) && prev && prev.eta instanceof Date) {
+      opts.leaveAt = new Date(prev.eta.getTime() + REFILL_MIN * 60000);
     }
   } else if (opts.fromAlong == null) {
     opts.fromAlong = 0;
@@ -2115,7 +2129,9 @@ function buildNextHopHtml(r, stopIdx) {
       tankKm: tank,
       petrolKm: petrolLeft,
       reservePct: reserve,
-      fromAlong: typeof r.alongKm === "number" ? r.alongKm : undefined
+      fromAlong: typeof r.alongKm === "number" ? r.alongKm : undefined,
+      leaveAt: afterRefillAt,
+      speed: speed
     });
     if (dealNext) hopHtml += priceDealHtml(dealNext, nextStopIdx);
 
@@ -4089,6 +4105,7 @@ assert "planFullItinerary" in html
 assert "planFullTrip" in html
 assert "corridorStationsSorted" in html
 assert "priceDealForStop" in html
+assert "openAlt.open === false" in html
 assert "advice deal" in html
 assert "Use cheaper stop" in html
 assert "Use auto stop" in html
