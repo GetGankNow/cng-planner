@@ -48,6 +48,18 @@ CNG_MAX_AGE_DAYS = 90
 STANICE_AT_UNPUBLISHED_MAX_AGE_DAYS = 800
 EC_COLOCATED_EMPTY_M = 150.0
 EC_AREA_GAS_M = 8000.0
+# E-Control only attaches amounts for the ~5 cheapest GAS hits in a search.
+# Expensive Autobahn pins (Matrei A13) come back with prices=[] near themselves,
+# but return a live amount when the search center is sparse/south (e.g. Bolzano).
+# Degrees ≈ km/111; offsets chosen to pull Matrei into a short priced result set.
+EC_PRICE_RECOVERY_OFFSETS_DEG = (
+    (-0.64, 0.0),   # ~70 km S
+    (-0.55, 0.08),
+    (-0.55, -0.08),
+    (-0.45, 0.0),
+    (0.0, 0.45),
+    (0.0, -0.45),
+)
 
 # Higher rank wins only when timestamps are within TIE_HOURS.
 SOURCE_RANK = {
@@ -885,6 +897,36 @@ def _ec_colocated_empty(
     return best
 
 
+def _ec_amt_for_id(data: list, station_id, fuel: str) -> float | None:
+    for st in data:
+        if st.get("id") != station_id:
+            continue
+        for p in st.get("prices") or []:
+            if p.get("fuelType") == fuel and isinstance(p.get("amount"), (int, float)):
+                amt = float(p["amount"])
+                if amt > 0:
+                    return amt
+    return None
+
+
+def _ec_recover_priced(
+    lat: float, lon: float, station_id, fuel: str
+) -> float | None:
+    """Re-query from offset centers until station_id carries a live amount."""
+    if station_id is None:
+        return None
+    for dlat, dlon in EC_PRICE_RECOVERY_OFFSETS_DEG:
+        try:
+            data = _ec_search(lat + dlat, lon + dlon, fuel)
+        except Exception:
+            continue
+        time.sleep(0.15)
+        amt = _ec_amt_for_id(data, station_id, fuel)
+        if amt is not None:
+            return amt
+    return None
+
+
 def match_spritpreisrechner(
     stations: list[dict],
 ) -> tuple[int, dict[int, dict], dict[int, dict]]:
@@ -932,21 +974,41 @@ def match_spritpreisrechner(
         time.sleep(0.2)
         best_gas = _ec_best(lat, lon, data_gas, "GAS", 250.0)
         empty = _ec_colocated_empty(lat, lon, data_gas, EC_COLOCATED_EMPTY_M)
-        if empty:
-            at_meta[i] = {
-                "empty_colocated": True,
-                "ecName": empty.get("name"),
-                "ecAddress": empty.get("address"),
-                "ecCity": empty.get("city"),
-                "ecMatchM": round(empty["match_m"], 1),
-            }
-            n_empty += 1
-            print(
-                f"  E-Control unpublished CNG @ {s.get('name')}: "
-                f"{empty.get('name')} {empty.get('address')} "
-                f"({empty['match_m']:.0f} m)"
-            )
-        if best_gas and best_gas[0] > 0:
+        recovered = None
+        if empty and not (best_gas and best_gas[0] > 0):
+            # Top-5 quirk: same pin often has prices=[] locally but a live amount
+            # when searched from a sparse offset (Matrei A13 → 1.744 from Bolzano).
+            recovered = _ec_recover_priced(lat, lon, empty.get("id"), "GAS")
+            if recovered is not None and plausible_cng_eur_kg(recovered):
+                at_gas[i] = {
+                    "price": recovered,
+                    "match_m": empty["match_m"],
+                    "dt": date.today().isoformat(),
+                    "area_only": False,
+                    "recovered": True,
+                }
+                print(
+                    f"  E-Control recovered CNG @ {s.get('name')}: "
+                    f"{empty.get('name')} {empty.get('address')} "
+                    f"→ {recovered:.3f} €/kg (id {empty.get('id')})"
+                )
+            else:
+                at_meta[i] = {
+                    "empty_colocated": True,
+                    "ecName": empty.get("name"),
+                    "ecAddress": empty.get("address"),
+                    "ecCity": empty.get("city"),
+                    "ecMatchM": round(empty["match_m"], 1),
+                }
+                n_empty += 1
+                print(
+                    f"  E-Control unpublished CNG @ {s.get('name')}: "
+                    f"{empty.get('name')} {empty.get('address')} "
+                    f"({empty['match_m']:.0f} m)"
+                )
+        if i in at_gas:
+            pass  # already recovered
+        elif best_gas and best_gas[0] > 0:
             at_gas[i] = {
                 "price": best_gas[0],
                 "match_m": best_gas[1],
@@ -963,10 +1025,12 @@ def match_spritpreisrechner(
                     "area_only": True,
                 }
                 n_area += 1
+    n_recovered = sum(1 for g in at_gas.values() if g.get("recovered"))
     print(
         f"Spritpreisrechner: petrol {n_petrol}, "
         f"CNG close {sum(1 for g in at_gas.values() if not g.get('area_only'))}, "
-        f"CNG area {n_area}, unpublished colocated {n_empty}"
+        f"CNG area {n_area}, recovered {n_recovered}, "
+        f"unpublished colocated {n_empty}"
     )
     return n_petrol, at_gas, at_meta
 

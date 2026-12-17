@@ -2671,7 +2671,7 @@
       "street": "An der Au",
       "hours": "7 - 20",
       "phone": "",
-      "price": "",
+      "price": "1.744 €/kg",
       "payment": "cash, ec-card (Maestro), credit card (Amex, Diners, Master, Visa), fleet card (DKV, Routex, UTA)",
       "country": "AT",
       "highwayScore": 25,
@@ -2679,7 +2679,7 @@
       "staniceId": 92597,
       "routeKm": 287.3,
       "routeDistKm": 52.7,
-      "priceSource": "no-fresh-price",
+      "priceSource": "Spritpreisrechner",
       "tollAccess": "vignette",
       "tollExitRisk": false,
       "tollLabel": "AT vignette network",
@@ -2694,7 +2694,11 @@
       "petrolPrice": "1.699 €/L (Super 95)",
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
-      "petrolMatchM": 2934.8
+      "petrolMatchM": 2934.8,
+      "priceVendor": "Spritpreisrechner",
+      "priceUpdated": "2026-12-17",
+      "priceAgeDays": 0,
+      "priceMatchM": 69.1
     },
     {
       "name": "Reutte",
@@ -2856,7 +2860,7 @@
       "staniceId": 92583,
       "routeKm": 299.8,
       "routeDistKm": 2.5,
-      "priceSource": "stanice",
+      "priceSource": "Spritpreisrechner",
       "tollAccess": "vignette",
       "tollExitRisk": false,
       "tollLabel": "AT vignette network",
@@ -2872,10 +2876,10 @@
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
       "petrolMatchM": 4903.7,
-      "priceVendor": "Stanice (E-Control unpublished)",
-      "priceUpdated": "2025-01-03T03:55:37.000Z",
-      "priceAgeDays": 713,
-      "priceNote": "E-Control lists this Autobahn station but publishes no live CNG; showing last Stanice quote."
+      "priceVendor": "Spritpreisrechner",
+      "priceUpdated": "2026-12-17",
+      "priceAgeDays": 0,
+      "priceMatchM": 32.2
     },
     {
       "name": "Matrei",
@@ -2894,7 +2898,7 @@
       "staniceId": 91884,
       "routeKm": 299.8,
       "routeDistKm": 2.7,
-      "priceSource": "stanice",
+      "priceSource": "Spritpreisrechner",
       "tollAccess": "vignette",
       "tollExitRisk": false,
       "tollLabel": "AT vignette network",
@@ -2910,10 +2914,10 @@
       "petrolSelf": true,
       "petrolSource": "Spritpreisrechner-area",
       "petrolMatchM": 4753.6,
-      "priceVendor": "Stanice (E-Control unpublished)",
-      "priceUpdated": "2025-01-03T03:55:37.000Z",
-      "priceAgeDays": 713,
-      "priceNote": "E-Control lists this Autobahn station but publishes no live CNG; showing last Stanice quote."
+      "priceVendor": "Spritpreisrechner",
+      "priceUpdated": "2026-12-17",
+      "priceAgeDays": 0,
+      "priceMatchM": 44.7
     },
     {
       "name": "Mieders",
@@ -4259,7 +4263,7 @@
       "googleName": "KEROPETROL",
       "googleMatchM": 56.3,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 2,
+      "priceAgeDays": 3,
       "hasPetrol": true,
       "petrolPrice": "1.859 €/L",
       "petrolSelf": true,
@@ -17949,7 +17953,7 @@
       "googleName": "Metano Tolentino Est",
       "googleMatchM": 23.3,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 1,
+      "priceAgeDays": 2,
       "hasPetrol": false
     },
     {
@@ -18617,7 +18621,7 @@
       "googleName": "M.F. stazione di servizio",
       "googleMatchM": 8.9,
       "priceVendor": "Prezzi Benzina / Petroly",
-      "priceAgeDays": 1,
+      "priceAgeDays": 2,
       "hasPetrol": true,
       "petrolPrice": "1.859 €/L",
       "petrolSelf": true,
