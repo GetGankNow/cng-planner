@@ -15,6 +15,8 @@ For each corridor station we collect every plausible CNG quote (≥ **€1.25/kg
 
 Stanice CNG on this corridor is mostly **>1 year stale** (e.g. Bamberg €1.099 from 2025-01-01). Quotes older than **120 days** from Stanice are dropped rather than shown as current.
 
+**AT Autobahn exception:** E-Control often returns the station (e.g. Matrei A13 ENI Ost/West) with an **empty `prices[]`** — no live CNG in Spritpreisrechner. For those co-located pins we keep the last plausible Stanice quote (up to ~800 days) with an explicit `priceNote`, instead of leaving the stop blank or copying a 6 km-away price.
+
 ## Rebuild
 
 ```bat

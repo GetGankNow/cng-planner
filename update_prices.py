@@ -41,6 +41,13 @@ PETROL_EUR_L_MAX = 2.90
 STANICE_MAX_AGE_DAYS = 120
 # Soft cap for any source (MIMIT is daily; drop abandoned plant updates).
 CNG_MAX_AGE_DAYS = 90
+# E-Control often lists Autobahn CNG (e.g. Matrei A13 ENI) with empty prices[].
+# Allow a longer Stanice quote for that pin only when we confirm co-location.
+# Matrei A13 ENI last Stanice quote is ~2025-01 (~700d); keep a long cap only for
+# E-Control co-located + empty-price Autobahn pins.
+STANICE_AT_UNPUBLISHED_MAX_AGE_DAYS = 800
+EC_COLOCATED_EMPTY_M = 150.0
+EC_AREA_GAS_M = 8000.0
 
 # Higher rank wins only when timestamps are within TIE_HOURS.
 SOURCE_RANK = {
@@ -54,6 +61,7 @@ SOURCE_RANK = {
     "mimit.gov.it": 90,
     "stanice": 20,
     "stanice-fallback": 10,
+    "Spritpreisrechner-area": 40,
 }
 TIE_HOURS = 36
 
@@ -609,6 +617,7 @@ def pick_freshest_cng(cands: list[dict]) -> dict | None:
 def apply_cng(s: dict, pick: dict | None, miss_reason: str = "unknown") -> None:
     if not pick:
         clear_cng(s, miss_reason)
+        s.pop("priceNote", None)
         return
     s["price"] = f"{pick['price']:.3f} €/kg"
     s["priceSource"] = pick["source"]
@@ -619,6 +628,19 @@ def apply_cng(s: dict, pick: dict | None, miss_reason: str = "unknown") -> None:
         s["priceMatchM"] = round(pick["match_m"], 1)
     else:
         s.pop("priceMatchM", None)
+    vendor = (pick.get("vendor") or "").lower()
+    if "unpublished" in vendor:
+        s["priceNote"] = (
+            "E-Control lists this Autobahn station but publishes no live CNG; "
+            "showing last Stanice quote."
+        )
+    elif pick["source"] == "Spritpreisrechner-area":
+        s["priceNote"] = (
+            f"Nearest published AT CNG on Spritpreisrechner "
+            f"(~{pick.get('match_m', 0):.0f} m); this pin has no live E-Control price."
+        )
+    else:
+        s.pop("priceNote", None)
 
 
 def gather_cng_candidates(
@@ -630,9 +652,11 @@ def gather_cng_candidates(
     gr: list[dict],
     fis_price: float | None,
     at_gas: dict[int, dict],
+    at_meta: dict[int, dict] | None = None,
 ) -> list[list[dict]]:
     """Build per-station CNG quotes from every feed; caller picks freshest."""
     now = utcnow()
+    at_meta = at_meta or {}
     out: list[list[dict]] = [[] for _ in stations]
 
     # Spatial indexes
@@ -656,17 +680,30 @@ def gather_cng_candidates(
         cands: list[dict] = []
         lat, lon = float(s["lat"]), float(s["lon"])
         country = s.get("country")
+        meta = at_meta.get(i) or {}
+        empty_colocated = bool(meta.get("empty_colocated"))
 
         # Stanice (strict age — dump is largely stale)
+        # Exception: AT pin co-located with E-Control station that publishes no CNG
+        # (e.g. Matrei A13 ENI Autobahn) — allow a longer last-known Stanice quote.
         row = stanice.get(s.get("staniceId"))
         if row:
             val = parse_cena_eur(row.get("cena") or "")
+            stanice_age_cap = (
+                STANICE_AT_UNPUBLISHED_MAX_AGE_DAYS
+                if country == "AT" and empty_colocated
+                else STANICE_MAX_AGE_DAYS
+            )
             c = cng_candidate(
                 val or -1,
                 row.get("ts"),
                 "stanice",
-                vendor="Stanice",
-                max_age_days=STANICE_MAX_AGE_DAYS,
+                vendor=(
+                    "Stanice (E-Control unpublished)"
+                    if country == "AT" and empty_colocated
+                    else "Stanice"
+                ),
+                max_age_days=stanice_age_cap,
                 now=now,
             )
             if c:
@@ -745,18 +782,30 @@ def gather_cng_candidates(
                     cands.append(c)
 
         # Spritpreisrechner — AT (pre-fetched)
+        # Prefer same-site / close live price. For unpublished Autobahn pins
+        # (empty E-Control prices but co-located), keep same-pin Stanice and skip
+        # the distant "area" fill so Mieders doesn't overwrite Matrei.
         if country == "AT" and i in at_gas:
             g = at_gas[i]
-            c = cng_candidate(
-                g["price"],
-                g.get("dt") or date.today().isoformat(),
-                "Spritpreisrechner",
-                vendor="Spritpreisrechner",
-                match_m=g.get("match_m"),
-                now=now,
+            area_only = bool(g.get("area_only"))
+            skip_area = area_only and empty_colocated and any(
+                c.get("source") == "stanice" for c in cands
             )
-            if c:
-                cands.append(c)
+            if g.get("price") is not None and not skip_area and (not area_only or not cands):
+                c = cng_candidate(
+                    g["price"],
+                    g.get("dt") or date.today().isoformat(),
+                    "Spritpreisrechner-area" if area_only else "Spritpreisrechner",
+                    vendor=(
+                        "Spritpreisrechner (nearest published CNG)"
+                        if area_only
+                        else "Spritpreisrechner"
+                    ),
+                    match_m=g.get("match_m"),
+                    now=now,
+                )
+                if c:
+                    cands.append(c)
 
         out[i] = cands
     return out
@@ -802,10 +851,49 @@ def _ec_best(
     return best
 
 
-def match_spritpreisrechner(stations: list[dict]) -> tuple[int, dict[int, dict]]:
-    """Spritpreisrechner (E-Control) — AT Super 95 live; CNG returned for freshest-pick."""
+def _ec_colocated_empty(
+    lat: float, lon: float, data: list, max_m: float
+) -> dict | None:
+    """Nearest E-Control station with an empty prices list (unpublished fuels)."""
+    best = None
+    best_d = max_m
+    for st in data:
+        prices = st.get("prices") or []
+        if prices:
+            # only treat as empty if no positive amounts at all
+            if any(
+                isinstance(p.get("amount"), (int, float)) and float(p["amount"]) > 0
+                for p in prices
+            ):
+                continue
+        loc = st.get("location") or {}
+        try:
+            slat = float(loc.get("latitude"))
+            slon = float(loc.get("longitude"))
+        except (TypeError, ValueError):
+            continue
+        d = hav_m((lat, lon), (slat, slon))
+        if d < best_d:
+            best_d = d
+            best = {
+                "id": st.get("id"),
+                "name": st.get("name"),
+                "address": loc.get("address"),
+                "city": loc.get("city"),
+                "match_m": d,
+            }
+    return best
+
+
+def match_spritpreisrechner(
+    stations: list[dict],
+) -> tuple[int, dict[int, dict], dict[int, dict]]:
+    """Spritpreisrechner (E-Control) — AT Super 95 + CNG; flag unpublished Autobahn pins."""
     n_petrol = 0
     at_gas: dict[int, dict] = {}
+    at_meta: dict[int, dict] = {}
+    n_empty = 0
+    n_area = 0
     for i, s in enumerate(stations):
         if s.get("country") != "AT":
             continue
@@ -824,6 +912,17 @@ def match_spritpreisrechner(stations: list[dict]) -> tuple[int, dict[int, dict]]
             s["petrolSource"] = "Spritpreisrechner"
             s["petrolMatchM"] = round(best_sup[1], 1)
             n_petrol += 1
+        else:
+            # Autobahn sites often omit petrol too — attach nearest published SUP
+            area_sup = _ec_best(lat, lon, data_sup, "SUP", 5000.0)
+            empty_sup = _ec_colocated_empty(lat, lon, data_sup, EC_COLOCATED_EMPTY_M)
+            if area_sup and plausible_petrol_eur_l(area_sup[0]) and empty_sup:
+                s["hasPetrol"] = True
+                s["petrolPrice"] = f"{area_sup[0]:.3f} €/L (Super 95)"
+                s["petrolSelf"] = True
+                s["petrolSource"] = "Spritpreisrechner-area"
+                s["petrolMatchM"] = round(area_sup[1], 1)
+                n_petrol += 1
 
         try:
             data_gas = _ec_search(lat, lon, "GAS")
@@ -832,17 +931,44 @@ def match_spritpreisrechner(stations: list[dict]) -> tuple[int, dict[int, dict]]
             data_gas = []
         time.sleep(0.2)
         best_gas = _ec_best(lat, lon, data_gas, "GAS", 250.0)
+        empty = _ec_colocated_empty(lat, lon, data_gas, EC_COLOCATED_EMPTY_M)
+        if empty:
+            at_meta[i] = {
+                "empty_colocated": True,
+                "ecName": empty.get("name"),
+                "ecAddress": empty.get("address"),
+                "ecCity": empty.get("city"),
+                "ecMatchM": round(empty["match_m"], 1),
+            }
+            n_empty += 1
+            print(
+                f"  E-Control unpublished CNG @ {s.get('name')}: "
+                f"{empty.get('name')} {empty.get('address')} "
+                f"({empty['match_m']:.0f} m)"
+            )
         if best_gas and best_gas[0] > 0:
             at_gas[i] = {
                 "price": best_gas[0],
                 "match_m": best_gas[1],
                 "dt": date.today().isoformat(),
+                "area_only": False,
             }
+        else:
+            area_gas = _ec_best(lat, lon, data_gas, "GAS", EC_AREA_GAS_M)
+            if area_gas and area_gas[0] > 0:
+                at_gas[i] = {
+                    "price": area_gas[0],
+                    "match_m": area_gas[1],
+                    "dt": date.today().isoformat(),
+                    "area_only": True,
+                }
+                n_area += 1
     print(
         f"Spritpreisrechner: petrol {n_petrol}, "
-        f"CNG candidates {len(at_gas)}"
+        f"CNG close {sum(1 for g in at_gas.values() if not g.get('area_only'))}, "
+        f"CNG area {n_area}, unpublished colocated {n_empty}"
     )
-    return n_petrol, at_gas
+    return n_petrol, at_gas, at_meta
 
 
 def main() -> None:
@@ -866,7 +992,7 @@ def main() -> None:
     gr = load_gr_fuelgr()
     gr_petrol, _gr_cng_ignored = match_gr_prices(stations, gr)
     de_petrol = match_de_petrol(stations, load_tankerkoenig())
-    at_petrol, at_gas = match_spritpreisrechner(stations)
+    at_petrol, at_gas, at_meta = match_spritpreisrechner(stations)
 
     # --- CNG: every feed → freshest plausible wins ---
     all_cands = gather_cng_candidates(
@@ -877,6 +1003,7 @@ def main() -> None:
         gr=gr,
         fis_price=fis_price,
         at_gas=at_gas,
+        at_meta=at_meta,
     )
     src_counts: dict[str, int] = {}
     multi = 0
@@ -969,6 +1096,7 @@ def main() -> None:
         "minEurKg": CNG_EUR_KG_MIN,
         "maxEurKg": CNG_EUR_KG_MAX,
         "staniceMaxAgeDays": STANICE_MAX_AGE_DAYS,
+        "staniceAtUnpublishedMaxAgeDays": STANICE_AT_UNPUBLISHED_MAX_AGE_DAYS,
         "pick": "freshest-plausible",
     }
     STATIONS.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
