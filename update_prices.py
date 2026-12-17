@@ -315,7 +315,7 @@ def match_gr_prices(stations: list[dict], gr: list[dict]) -> tuple[int, int]:
 
 
 def refresh_stanice_cng(stations: list[dict]) -> int:
-    """Pull latest CNG cena from stations_api.json by staniceId."""
+    """Pull latest CNG cena + opening hours from stations_api.json by staniceId."""
     path = ROOT / "apk" / "stations_api.json"
     if not path.exists():
         return 0
@@ -330,7 +330,8 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
             "payment": (item[12] or "").strip(),
             "ts": item[14] if len(item) > 14 else None,
         }
-    n = 0
+    n_price = 0
+    n_hours = 0
     for s in stations:
         sid = s.get("staniceId")
         row = by_id.get(sid)
@@ -338,19 +339,22 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
             continue
         cena = row["cena"]
         if cena and not re.match(r"^0([.,]0+)?\s*€", cena) and cena not in ("0 €/kg", "0"):
-            # Don't overwrite fresher official sources
-            if s.get("priceSource") in ("mimit.gov.it", "fisikon.gr", "fuelgr/deixto"):
-                continue
-            s["price"] = cena
-            s["priceSource"] = "stanice"
-            s["priceUpdated"] = row["ts"] or date.today().isoformat()
-            n += 1
+            # Don't overwrite fresher official CNG sources — still refresh hours below
+            if s.get("priceSource") not in ("mimit.gov.it", "fisikon.gr", "fuelgr/deixto"):
+                s["price"] = cena
+                s["priceSource"] = "stanice"
+                s["priceUpdated"] = row["ts"] or date.today().isoformat()
+                n_price += 1
         if row["hours"]:
+            if s.get("hours") != row["hours"]:
+                n_hours += 1
             s["hours"] = row["hours"]
+            s["hoursSource"] = "stanice"
+            s["hoursUpdated"] = date.today().isoformat()
         if row["payment"]:
             s["payment"] = row["payment"]
-    print(f"Stanice CNG refreshed: {n}")
-    return n
+    print(f"Stanice CNG prices refreshed: {n_price}; hours updated: {n_hours}")
+    return n_price
 
 
 def match_at_petrol(stations: list[dict]) -> int:
