@@ -1,11 +1,12 @@
 """Attach live CNG + petrol prices to corridor stations.
 
-Petrol sources (Stanice has CNG only — no petrol field):
-  IT → MIMIT Osservaprezzi (Metano + Benzina on same idImpianto)
-  DE → Tankerkönig (E10/E5 within ~120 m of CNG)
-  GR → FuelGR/deixto dump (stations_latest.min.json) — same ministry
-        observatory FuelDaddy uses; matched by coords
-  AT → E-Control sprit API at each CNG pin (SUP); personal use only
+Vendors (consumer apps) → official feeds we actually hit:
+  TankerKönig       → DE petrol (E10/E5) via MTS-K / tankerkoenig.de
+  Spritpreisrechner → AT Super 95 + CNG (GAS) via E-Control sprit API
+  Prezzi Benzina    → IT Metano + Benzina via MIMIT Osservaprezzi CSV
+  Rifuel / TankyTank / Petroly (IT) → MIMIT-derived mappacarburanti.it CSV
+
+Also: Stanice / FuelGR / Fisikon for CNG gaps outside those vendors.
 """
 from __future__ import annotations
 
@@ -24,6 +25,20 @@ PRICES = ROOT / "apk" / "prices"
 STATIONS = ROOT / "stations.json"
 
 FISIKON_OWNED_NAMES = ("ανθούσα", "άνω λιόσια", "ανω λιοσια")
+
+# Do not let Stanice overwrite fresher vendor / official overlays
+VENDOR_CNG_SOURCES = frozenset(
+    {
+        "Prezzi Benzina",
+        "Rifuel",
+        "TankyTank",
+        "Petroly",
+        "Spritpreisrechner",
+        "mimit.gov.it",  # legacy label
+        "fisikon.gr",
+        "fuelgr/deixto",
+    }
+)
 
 # MIMIT occasionally publishes sentinel / typo Metano prices (e.g. 0.100, 4.999).
 CNG_EUR_KG_MIN = 0.85
@@ -141,7 +156,61 @@ def load_mimit() -> dict[int, dict]:
             row["petrol"] = petrol[iid]["price"]
             row["petrolSelf"] = petrol[iid]["self"]
         out[iid] = row
-    print(f"MIMIT CNG {len(out)}  +Benzina {sum(1 for v in out.values() if 'petrol' in v)}")
+    print(
+        f"Prezzi Benzina (MIMIT) CNG {len(out)}  "
+        f"+Benzina {sum(1 for v in out.values() if 'petrol' in v)}"
+    )
+    return out
+
+
+def load_mappacarburanti() -> list[dict]:
+    """Rifuel / TankyTank / Petroly-style IT dump (MIMIT-derived metano+benzina)."""
+    path = PRICES / "mappacarburanti.csv"
+    if not path.exists():
+        print("mappacarburanti.csv missing — skip Rifuel/TankyTank/Petroly IT overlay")
+        return []
+    by_id: dict[str, dict] = {}
+    with path.open(encoding="utf-8", errors="replace", newline="") as f:
+        for row in csv.DictReader(f):
+            iid = (row.get("id_impianto") or "").strip()
+            if not iid:
+                continue
+            try:
+                lat = float(row["lat"])
+                lon = float(row["lng"])
+                price = float(row["price"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            fuel = (row.get("fuel_type") or "").strip().lower()
+            dt = (row.get("updated_at") or "").strip()
+            slot = by_id.setdefault(
+                iid,
+                {
+                    "id": iid,
+                    "lat": lat,
+                    "lon": lon,
+                    "name": (row.get("station_name") or "").strip(),
+                    "brand": (row.get("brand") or "").strip(),
+                    "dt": dt,
+                },
+            )
+            if fuel == "metano" and plausible_cng_eur_kg(price):
+                prev = slot.get("cng")
+                if prev is None or price < prev:
+                    slot["cng"] = price
+                    if dt:
+                        slot["dt"] = dt
+            elif fuel == "benzina" and plausible_petrol_eur_l(price):
+                prev = slot.get("petrol")
+                if prev is None or price < prev:
+                    slot["petrol"] = price
+                    slot["petrolSelf"] = True
+    out = [v for v in by_id.values() if "cng" in v or "petrol" in v]
+    print(
+        f"Rifuel/TankyTank/Petroly (mappacarburanti) sites {len(out)} "
+        f"(cng {sum(1 for x in out if 'cng' in x)}, "
+        f"petrol {sum(1 for x in out if 'petrol' in x)})"
+    )
     return out
 
 
@@ -165,6 +234,7 @@ def clear_petrol(s: dict) -> None:
 
 
 def match_it(stations: list[dict], mimit: dict[int, dict]) -> tuple[int, int, int]:
+    """Prezzi Benzina — primary IT Metano + Benzina from MIMIT."""
     buckets: dict = {}
     for m in mimit.values():
         bucket_put(buckets, m["lat"], m["lon"], m)
@@ -187,19 +257,61 @@ def match_it(stations: list[dict], mimit: dict[int, dict]) -> tuple[int, int, in
             s["priceSource"] = s.get("priceSource") or "stanice-stale"
             continue
         s["price"] = f"{best['cng']:.3f} €/kg"
-        s["priceSource"] = "mimit.gov.it"
+        s["priceSource"] = "Prezzi Benzina"
+        s["priceVendor"] = "Prezzi Benzina / Petroly"
         s["priceUpdated"] = best.get("dt") or date.today().isoformat()
         s["priceMatchM"] = round(best_d, 1)
         if "petrol" in best:
             s["hasPetrol"] = True
             s["petrolPrice"] = f"{best['petrol']:.3f} €/L"
             s["petrolSelf"] = bool(best.get("petrolSelf"))
-            s["petrolSource"] = "mimit.gov.it"
+            s["petrolSource"] = "Prezzi Benzina"
             with_petrol += 1
         else:
             s["hasPetrol"] = False
         updated += 1
     return updated, unmatched, with_petrol
+
+
+def match_it_mappa(stations: list[dict], rows: list[dict]) -> tuple[int, int]:
+    """Rifuel / TankyTank / Petroly — fill IT gaps from mappacarburanti CSV."""
+    if not rows:
+        return 0, 0
+    buckets: dict = {}
+    for m in rows:
+        bucket_put(buckets, m["lat"], m["lon"], m)
+    filled_cng = filled_petrol = 0
+    for s in stations:
+        if s.get("country") != "IT":
+            continue
+        lat, lon = float(s["lat"]), float(s["lon"])
+        best = None
+        best_d = 500.0
+        for m in bucket_get(buckets, lat, lon):
+            d = hav_m((lat, lon), (m["lat"], m["lon"]))
+            if d < best_d:
+                best_d = d
+                best = m
+        if not best:
+            continue
+        need_cng = not (s.get("price") or "").strip()
+        need_petrol = not s.get("hasPetrol")
+        if need_cng and "cng" in best:
+            s["price"] = f"{best['cng']:.3f} €/kg"
+            s["priceSource"] = "Rifuel"
+            s["priceVendor"] = "Rifuel / TankyTank / Petroly"
+            s["priceUpdated"] = best.get("dt") or date.today().isoformat()
+            s["priceMatchM"] = round(best_d, 1)
+            filled_cng += 1
+        if need_petrol and "petrol" in best:
+            s["hasPetrol"] = True
+            s["petrolPrice"] = f"{best['petrol']:.3f} €/L"
+            s["petrolSelf"] = bool(best.get("petrolSelf", True))
+            s["petrolSource"] = "TankyTank"
+            s["petrolMatchM"] = round(best_d, 1)
+            filled_petrol += 1
+    print(f"Rifuel/TankyTank gap fills: CNG {filled_cng}, petrol {filled_petrol}")
+    return filled_cng, filled_petrol
 
 
 def load_tankerkoenig() -> list[dict]:
@@ -234,11 +346,12 @@ def load_tankerkoenig() -> list[dict]:
                     "grade": grade,
                 }
             )
-    print(f"Tankerkönig cached: {len(out)}")
+    print(f"TankerKönig cached: {len(out)}")
     return out
 
 
 def match_de_petrol(stations: list[dict], tk: list[dict]) -> int:
+    """TankerKönig — DE petrol co-located with CNG."""
     buckets: dict = {}
     for t in tk:
         bucket_put(buckets, t["lat"], t["lon"], t)
@@ -246,7 +359,10 @@ def match_de_petrol(stations: list[dict], tk: list[dict]) -> int:
     for s in stations:
         if s.get("country") != "DE":
             continue
-        if s.get("hasPetrol") and s.get("petrolSource") == "mimit.gov.it":
+        if s.get("hasPetrol") and s.get("petrolSource") in (
+            "Prezzi Benzina",
+            "mimit.gov.it",
+        ):
             continue
         lat, lon = float(s["lat"]), float(s["lon"])
         best = None
@@ -261,9 +377,10 @@ def match_de_petrol(stations: list[dict], tk: list[dict]) -> int:
         s["hasPetrol"] = True
         s["petrolPrice"] = f"{best['petrol']:.3f} €/L ({best['grade']})"
         s["petrolSelf"] = True
-        s["petrolSource"] = "tankerkoenig.de"
+        s["petrolSource"] = "TankerKönig"
         s["petrolMatchM"] = round(best_d, 1)
         n += 1
+    print(f"TankerKönig petrol matches: {n}")
     return n
 
 
@@ -380,8 +497,8 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
             and not re.match(r"^0([.,]0+)?\s*€", cena)
             and cena not in ("0 €/kg", "0")
         ):
-            # Don't overwrite fresher official CNG sources — still refresh hours below
-            if s.get("priceSource") not in ("mimit.gov.it", "fisikon.gr", "fuelgr/deixto"):
+            # Don't overwrite fresher vendor / official CNG — still refresh hours below
+            if s.get("priceSource") not in VENDOR_CNG_SOURCES:
                 s["price"] = f"{cena_val:.3f} €/kg"
                 s["priceSource"] = "stanice"
                 s["priceUpdated"] = row["ts"] or date.today().isoformat()
@@ -399,61 +516,88 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
     return n_price
 
 
-def match_at_petrol(stations: list[dict]) -> int:
-    """Query E-Control at each AT CNG pin. Returns only nearby cheapest set."""
-    n = 0
+def _ec_search(lat: float, lon: float, fuel: str) -> list:
+    qs = urllib.parse.urlencode(
+        {
+            "latitude": f"{lat:.6f}",
+            "longitude": f"{lon:.6f}",
+            "fuelType": fuel,
+            "includeClosed": "true",
+        }
+    )
+    url = f"https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?{qs}"
+    data = http_json(url)
+    return data if isinstance(data, list) else []
+
+
+def _ec_best(
+    lat: float, lon: float, data: list, fuel: str, max_m: float
+) -> tuple[float, float] | None:
+    best = None
+    best_d = max_m
+    for st in data:
+        loc = st.get("location") or {}
+        try:
+            slat = float(loc.get("latitude"))
+            slon = float(loc.get("longitude"))
+        except (TypeError, ValueError):
+            continue
+        d = hav_m((lat, lon), (slat, slon))
+        amt = None
+        for p in st.get("prices") or []:
+            if p.get("fuelType") == fuel and isinstance(p.get("amount"), (int, float)):
+                amt = float(p["amount"])
+                break
+        if amt is None or amt <= 0:
+            continue
+        if d < best_d:
+            best_d = d
+            best = (amt, d)
+    return best
+
+
+def match_spritpreisrechner(stations: list[dict]) -> tuple[int, int]:
+    """Spritpreisrechner (E-Control) — AT Super 95 + CNG at each corridor pin."""
+    n_petrol = n_cng = 0
     at_sites = [s for s in stations if s.get("country") == "AT"]
     for s in at_sites:
         lat, lon = float(s["lat"]), float(s["lon"])
-        qs = urllib.parse.urlencode(
-            {
-                "latitude": f"{lat:.6f}",
-                "longitude": f"{lon:.6f}",
-                "fuelType": "SUP",
-                "includeClosed": "true",
-            }
-        )
-        url = f"https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?{qs}"
+        # Petrol (SUP)
         try:
-            data = http_json(url)
+            data_sup = _ec_search(lat, lon, "SUP")
         except Exception as e:
-            print("AT fetch fail", s.get("name"), e)
-            time.sleep(0.3)
-            continue
-        time.sleep(0.25)
-        if not isinstance(data, list):
-            continue
-        best = None
-        best_d = 150.0
-        for st in data:
-            loc = st.get("location") or {}
-            try:
-                slat = float(loc.get("latitude"))
-                slon = float(loc.get("longitude"))
-            except (TypeError, ValueError):
-                continue
-            d = hav_m((lat, lon), (slat, slon))
-            prices = st.get("prices") or []
-            amt = None
-            for p in prices:
-                if p.get("fuelType") == "SUP" and isinstance(p.get("amount"), (int, float)):
-                    amt = float(p["amount"])
-                    break
-            if amt is None or amt <= 0:
-                continue
-            if d < best_d:
-                best_d = d
-                best = (amt, d)
-        if not best:
-            continue
-        s["hasPetrol"] = True
-        s["petrolPrice"] = f"{best[0]:.3f} €/L (Super 95)"
-        s["petrolSelf"] = True
-        s["petrolSource"] = "e-control.at"
-        s["petrolMatchM"] = round(best[1], 1)
-        n += 1
-    print(f"AT E-Control petrol matches: {n}/{len(at_sites)}")
-    return n
+            print("Spritpreisrechner SUP fail", s.get("name"), e)
+            data_sup = []
+        time.sleep(0.2)
+        best_sup = _ec_best(lat, lon, data_sup, "SUP", 150.0)
+        if best_sup and plausible_petrol_eur_l(best_sup[0]):
+            s["hasPetrol"] = True
+            s["petrolPrice"] = f"{best_sup[0]:.3f} €/L (Super 95)"
+            s["petrolSelf"] = True
+            s["petrolSource"] = "Spritpreisrechner"
+            s["petrolMatchM"] = round(best_sup[1], 1)
+            n_petrol += 1
+
+        # CNG (GAS)
+        try:
+            data_gas = _ec_search(lat, lon, "GAS")
+        except Exception as e:
+            print("Spritpreisrechner GAS fail", s.get("name"), e)
+            data_gas = []
+        time.sleep(0.2)
+        best_gas = _ec_best(lat, lon, data_gas, "GAS", 250.0)
+        if best_gas and plausible_cng_eur_kg(best_gas[0]):
+            s["price"] = f"{best_gas[0]:.3f} €/kg"
+            s["priceSource"] = "Spritpreisrechner"
+            s["priceVendor"] = "Spritpreisrechner"
+            s["priceUpdated"] = date.today().isoformat()
+            s["priceMatchM"] = round(best_gas[1], 1)
+            n_cng += 1
+    print(
+        f"Spritpreisrechner matches: petrol {n_petrol}/{len(at_sites)}, "
+        f"CNG {n_cng}/{len(at_sites)}"
+    )
+    return n_petrol, n_cng
 
 
 def update_fisikon_owned(stations: list[dict], price: str | None) -> int:
@@ -476,17 +620,22 @@ def main() -> None:
     data = json.loads(STATIONS.read_text(encoding="utf-8"))
     stations = data["stations"]
 
-    # Baseline CNG from Stanice dump, then overlay better sources
+    # Baseline CNG from Stanice dump, then overlay vendor feeds
     refresh_stanice_cng(stations)
+    # Prezzi Benzina / Petroly (IT via MIMIT)
     it_u, it_miss, it_petrol = match_it(stations, load_mimit())
+    # Rifuel / TankyTank / Petroly gap fill (mappacarburanti)
+    mappa_cng, mappa_petrol = match_it_mappa(stations, load_mappacarburanti())
     fis_price = scrape_fisikon_cng_price()
     fis_n = update_fisikon_owned(stations, fis_price)
     print("Fisikon owned CNG", fis_price, "stations", fis_n)
 
     gr = load_gr_fuelgr()
     gr_petrol, gr_cng = match_gr_prices(stations, gr)
+    # TankerKönig (DE petrol)
     de_petrol = match_de_petrol(stations, load_tankerkoenig())
-    at_petrol = match_at_petrol(stations)
+    # Spritpreisrechner (AT petrol + CNG)
+    at_petrol, at_cng = match_spritpreisrechner(stations)
 
     # Clear zero / sentinel / out-of-range CNG after overlays (keeps deals honest)
     zeros = 0
@@ -537,12 +686,25 @@ def main() -> None:
     only_petrol = sum(1 for s in stations if s.get("hasPetrol") and not (s.get("price") or "").strip())
     print("petrol-without-cng-price", only_petrol)
 
-    data["note"] = ""
+    data["note"] = (
+        "Prices via Petroly, TankerKönig, Spritpreisrechner, "
+        "Prezzi Benzina, TankyTank, Rifuel (official feeds)."
+    )
+    data["priceVendors"] = [
+        "Petroly",
+        "TankerKönig",
+        "Spritpreisrechner",
+        "Prezzi Benzina",
+        "TankyTank",
+        "Rifuel",
+    ]
     data["pricesRefreshed"] = date.today().isoformat()
     STATIONS.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(
-        f"IT CNG {it_u}/{it_miss} miss, IT petrol {it_petrol}, DE petrol {de_petrol}, "
-        f"GR petrol {gr_petrol}, GR CNG(fuelgr) {gr_cng}, AT petrol {at_petrol}, zeros {zeros}"
+        f"IT CNG {it_u}/{it_miss} miss (+mappa {mappa_cng}), "
+        f"IT petrol {it_petrol}+{mappa_petrol}, DE TankerKönig {de_petrol}, "
+        f"GR petrol {gr_petrol}, GR CNG(fuelgr) {gr_cng}, "
+        f"AT Spritpreisrechner petrol {at_petrol} CNG {at_cng}, zeros {zeros}"
     )
     print(
         "hasPetrol",

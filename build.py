@@ -485,7 +485,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         CNG along route
       </button>
     </div>
-    <p class="footer-note">Start + destination: tap Search or press Enter (iPhone keyboard Search) — no live autosuggest. Plan full trip chains CNG stops ~one tank apart. Uses Google Places if enabled; otherwise Photon/OpenStreetMap.</p>
+    <p class="footer-note">Start + destination: tap Search or press Enter (iPhone keyboard Search) — no live autosuggest. Plan full trip chains CNG stops ~one tank apart. Uses Google Places if enabled; otherwise Photon/OpenStreetMap. Prices from Petroly, TankerKönig, Spritpreisrechner, Prezzi Benzina, TankyTank, Rifuel (official feeds).</p>
   </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>

@@ -1,5 +1,7 @@
 # Local / heavy dumps — not needed for the website
-apk/
+apk/**
+!apk/refresh_feeds.py
+!apk/PRICE-SOURCES.md
 *.apk
 *.har
 .env
@@ -11,5 +13,8 @@ id_rsa
 .DS_Store
 Thumbs.db
 node_modules/
+phone-bridge/.env
+phone-bridge/.phone-bridge-state.json
+phone-bridge/node_modules/
 .vscode/
 .idea/
