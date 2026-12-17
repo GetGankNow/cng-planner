@@ -402,8 +402,11 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
   <div class="group">
     <div id="destSearchWrap">
       <label for="destQuery" style="display:block;font-size:13px;line-height:18px;color:var(--label-2);margin:0 0 2px">Destination</label>
-      <input id="destQuery" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-        placeholder="Google Maps search — e.g. Bari port, Igoumenitsa ferry" />
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="destQuery" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          placeholder="e.g. Bari port, Igoumenitsa ferry" style="flex:1" />
+        <button type="button" id="destSearchBtn" style="appearance:none;border:0;border-radius:999px;padding:8px 14px;background:var(--fill);color:var(--tint);font:600 14px/1.2 var(--font);cursor:pointer;flex-shrink:0">Search</button>
+      </div>
     </div>
     <p id="destPicked"></p>
     <div id="destResults" role="listbox" aria-label="Destination matches"></div>
@@ -416,7 +419,7 @@ details.map-key[open] summary::after{transform:rotate(-90deg)}
         CNG along route
       </button>
     </div>
-    <p class="footer-note">General place search (ports, cities, addresses) via Google Places when your Maps key is set; otherwise OpenStreetMap. Not limited to CNG stations.</p>
+    <p class="footer-note">Place search for ports, cities, addresses (not CNG stations). Uses Google Places if enabled on your key; otherwise Photon/OpenStreetMap. Tap Search or press Enter, then pick a match.</p>
   </div>
   <p id="status"></p>
   <p class="meta" id="logoutRow" style="display:none"><a href="/logout">Log Out</a></p>
@@ -1490,14 +1493,55 @@ function pickDestinationHit(hit) {
     });
 }
 
+var lastGooglePlacesError = "";
+var googlePlacesBlocked = false; // true after REQUEST_DENIED — skip Google next time
+var DEST_COUNTRYCODES = "it,gr,de,at,al,hr,me,si,ch,fr,mk,rs,ba,xk";
+
+function rankHitsNearTrip(hits) {
+  if (!hits || !hits.length) return hits || [];
+  var origin = lastPos || (lastRoute && lastRoute.origin) || null;
+  if (!origin) return hits;
+  return hits.slice().sort(function (a, b) {
+    return havKm(origin, a) - havKm(origin, b);
+  });
+}
+
+function geocodePhoton(q) {
+  var url = "https://photon.komoot.io/api/?limit=8&q=" + encodeURIComponent(q);
+  if (lastPos) url += "&lat=" + lastPos.lat + "&lon=" + lastPos.lon;
+  return fetch(url).then(function (res) {
+    if (!res.ok) throw new Error("Photon HTTP " + res.status);
+    return res.json();
+  }).then(function (data) {
+    var feats = (data && data.features) || [];
+    var hits = feats.map(function (f) {
+      var p = f.properties || {};
+      var c = (f.geometry && f.geometry.coordinates) || [];
+      var parts = [p.name, p.street, p.city || p.town || p.village, p.state, p.country].filter(Boolean);
+      return {
+        lat: +c[1],
+        lon: +c[0],
+        label: parts[0] || q,
+        sub: parts.slice(1).join(", ") || (p.osm_value || "place")
+      };
+    }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
+    return rankHitsNearTrip(hits).slice(0, 6);
+  });
+}
+
 function geocodeNominatim(q) {
-  var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=0&q=" +
-    encodeURIComponent(q);
+  var url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=0&countrycodes=" +
+    DEST_COUNTRYCODES + "&q=" + encodeURIComponent(q);
+  if (lastPos) {
+    var west = lastPos.lon - 12, east = lastPos.lon + 12;
+    var north = lastPos.lat + 10, south = lastPos.lat - 10;
+    url += "&viewbox=" + west + "," + north + "," + east + "," + south + "&bounded=0";
+  }
   return fetch(url, { headers: { Accept: "application/json" } }).then(function (res) {
     if (!res.ok) throw new Error("Nominatim HTTP " + res.status);
     return res.json();
   }).then(function (rows) {
-    return (rows || []).map(function (r) {
+    var hits = (rows || []).map(function (r) {
       return {
         lat: +r.lat,
         lon: +r.lon,
@@ -1505,6 +1549,17 @@ function geocodeNominatim(q) {
         sub: r.type || r.addresstype || "place"
       };
     }).filter(function (h) { return isFinite(h.lat) && isFinite(h.lon); });
+    return rankHitsNearTrip(hits).slice(0, 6);
+  });
+}
+
+function geocodeOpenStreet(q) {
+  // Photon first (good for ports / POIs), Nominatim with EU country bias as backup
+  return geocodePhoton(q).then(function (hits) {
+    if (hits && hits.length) return hits;
+    return geocodeNominatim(q);
+  }).catch(function () {
+    return geocodeNominatim(q);
   });
 }
 
@@ -1629,18 +1684,35 @@ function placesTextSearchNew(q) {
   });
 }
 
-/** General Google Maps place search (ports, cities, addresses) — not CNG stations. */
+function searchDestinationGoogle(q) {
+  return placesAutocompleteGoogle(q)
+    .catch(function (e1) {
+      lastGooglePlacesError = (e1 && e1.message) || String(e1);
+      return placesTextSearchNew(q);
+    })
+    .catch(function (e2) {
+      lastGooglePlacesError = (e2 && e2.message) || lastGooglePlacesError || String(e2);
+      return geocodeGoogle(q);
+    });
+}
+
+/** General place search (ports, cities, addresses) — not CNG stations. */
 function searchDestination(q) {
   q = String(q || "").trim();
   if (q.length < 2) return Promise.resolve([]);
+  lastGooglePlacesError = "";
+  // Maps JS can work while Places/Geocoding are REQUEST_DENIED on the same key.
+  if (googlePlacesBlocked || !getMapsKey()) {
+    return geocodeOpenStreet(q);
+  }
   return ensureGoogleMaps()
-    .then(function () {
-      return placesAutocompleteGoogle(q)
-        .catch(function () { return placesTextSearchNew(q); })
-        .catch(function () { return geocodeGoogle(q); });
-    })
-    .catch(function () {
-      return geocodeNominatim(q);
+    .then(function () { return searchDestinationGoogle(q); })
+    .catch(function (err) {
+      lastGooglePlacesError = lastGooglePlacesError || ((err && err.message) || String(err));
+      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+        googlePlacesBlocked = true;
+      }
+      return geocodeOpenStreet(q);
     });
 }
 
@@ -2094,18 +2166,27 @@ document.getElementById("manualBtn").onclick = function () {
 };
 (function initDestSearch() {
   var input = document.getElementById("destQuery");
+  var searchBtn = document.getElementById("destSearchBtn");
   if (!input) return;
   function runPlaceSearch(q) {
-    setStatus("Searching Google Maps for “" + q + "”…");
+    setStatus("Searching “" + q + "”…");
     return searchDestination(q).then(function (hits) {
       if (!hits.length) {
         setStatus("No places found for “" + q + "”.");
         showDestResults([]);
         return;
       }
-      if (hits.length === 1) return pickDestinationHit(hits[0]);
+      var note = "";
+      if (/REQUEST_DENIED|PERMISSION_DENIED/i.test(lastGooglePlacesError)) {
+        note = " · Google Places denied on key — using OpenStreetMap";
+      }
+      if (hits.length === 1) {
+        return pickDestinationHit(hits[0]).then(function () {
+          if (note) setStatus((document.getElementById("status").textContent || "") + note);
+        });
+      }
       showDestResults(hits);
-      setStatus("Pick a destination match.");
+      setStatus("Pick a destination match" + note + ".");
     }).catch(function (err) {
       setStatus((err && err.message) || "Destination search failed.");
     });
@@ -2117,17 +2198,18 @@ document.getElementById("manualBtn").onclick = function () {
     var q = input.value.trim();
     if (destSearchTimer) clearTimeout(destSearchTimer);
     if (q.length < 2) { showDestResults([]); return; }
-    // Debounced Google Places autocomplete while typing (when Maps key is available)
+    // Photon suggestions while typing (works without Google Places API)
     destSearchTimer = setTimeout(function () {
-      if (!getMapsKey() && !(window.google && google.maps)) {
-        showDestResults([]);
-        return;
-      }
-      ensureGoogleMaps()
-        .then(function () { return placesAutocompleteGoogle(q); })
-        .then(function (hits) { showDestResults(hits); })
-        .catch(function () { showDestResults([]); });
-    }, 280);
+      geocodePhoton(q)
+        .then(function (hits) { if (input.value.trim() === q) showDestResults(hits); })
+        .catch(function () {
+          if (!getMapsKey()) return;
+          ensureGoogleMaps()
+            .then(function () { return placesAutocompleteGoogle(q); })
+            .then(function (hits) { if (input.value.trim() === q) showDestResults(hits); })
+            .catch(function () {});
+        });
+    }, 320);
   });
   input.addEventListener("keydown", function (e) {
     if (e.key !== "Enter") return;
@@ -2136,6 +2218,16 @@ document.getElementById("manualBtn").onclick = function () {
     if (q.length < 2) return;
     runPlaceSearch(q);
   });
+  if (searchBtn) {
+    searchBtn.addEventListener("click", function () {
+      var q = input.value.trim();
+      if (q.length < 2) {
+        setStatus("Type a place first (e.g. Bari port).");
+        return;
+      }
+      runPlaceSearch(q);
+    });
+  }
 })();
 
 document.getElementById("routeAlongBtn").onclick = function () {
