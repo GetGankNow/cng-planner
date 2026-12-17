@@ -2,19 +2,34 @@
 
 Checked 2026-12-17. Goal: learn which backends Petroly, TankerKönig, Spritpreisrechner, Prezzi Benzina, TankyTank, Rifuel hit, then keep our planner on the same official feeds.
 
-## Download status (this machine)
+## APKMirror (preferred)
 
-| App | Package / store ID | APK download |
-|-----|--------------------|--------------|
-| **Petroly** | `tech.pertiller.petroly` | APKPure / APKCombo **403** (bot block) |
-| **Tankerkönig²** | `de.bbapplications.tankerkoenig` | same 403 |
-| **Spritpreis Österreich & DE** (3rd-party UI for spritpreisrechner.at) | `sprit.preis` | same 403 |
-| **Prezzi Benzina** | `org.vernazza.androidfuel` | same 403; Uptodown gateway 502 |
-| **Rifuel** (ex PienoSmart) | `com.pienosmart` | same 403 |
-| **TankyTank** | iOS only (`id6777515281`) | **no Android APK** |
-| **Tanky** (Android stand-in for Italy fuel map) | `com.navicomp.fuelgas` | same 403 |
+Checked 2026-12-17: **none of these apps are uploaded on APKMirror** (search returns empty / wrong fuzzy matches). Use the search links below — if someone uploads later, they’ll show up here.
 
-APKs were **not** pulled in this session. Disassembly (jadx/apktool) is pending a manual download into `apk/vendors/`. Until then, findings below are from **Play / App Store disclosures** + our live feed probes (already wired in `update_prices.py`).
+| App | Package | APKMirror search |
+|-----|---------|------------------|
+| **Petroly** | `tech.pertiller.petroly` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=tech.pertiller.petroly |
+| **Tankerkönig²** | `de.bbapplications.tankerkoenig` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=tankerkoenig |
+| **Spritpreis AT/DE** | `sprit.preis` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=sprit.preis |
+| **Prezzi Benzina** | `org.vernazza.androidfuel` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=org.vernazza.androidfuel |
+| **Rifuel** | `com.pienosmart` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.pienosmart |
+| **Tanky** (Android; TankyTank is iOS-only) | `com.navicomp.fuelgas` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.navicomp.fuelgas |
+
+**Practical way to get APKs today:** install from Play Store on a phone → extract with “APK Extractor” / `adb pull` → drop into `apk/vendors/`.
+
+Play Store (install source):
+
+| App | Link |
+|-----|------|
+| Petroly | https://play.google.com/store/apps/details?id=tech.pertiller.petroly |
+| Tankerkönig² | https://play.google.com/store/apps/details?id=de.bbapplications.tankerkoenig |
+| Spritpreis AT/DE | https://play.google.com/store/apps/details?id=sprit.preis |
+| Prezzi Benzina | https://play.google.com/store/apps/details?id=org.vernazza.androidfuel |
+| Rifuel | https://play.google.com/store/apps/details?id=com.pienosmart |
+| Tanky | https://play.google.com/store/apps/details?id=com.navicomp.fuelgas |
+| TankyTank (iOS) | https://apps.apple.com/app/tankytank-cheap-fuel-prices/id6777515281 |
+
+Automated APKPure/APKCombo pulls from this machine returned **403**. Disassembly (jadx) waits on files in `apk/vendors/`.
 
 ## What each app says it uses (authoritative for our mapping)
 
