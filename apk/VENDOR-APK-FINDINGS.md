@@ -1,90 +1,98 @@
-# Vendor apps — deep check (APK / APIs)
+# Vendor apps — APK / API findings
 
-Checked 2026-12-17. Goal: learn which backends Petroly, TankerKönig, Spritpreisrechner, Prezzi Benzina, TankyTank, Rifuel hit, then keep our planner on the same official feeds.
+Checked 2026-12-17 from APKs you dropped (APKPure XAPKs → `apk/vendors/`).
 
-## APKMirror (preferred)
+| App | Package | Version | Artifact |
+|-----|---------|---------|----------|
+| **Petroly** | `tech.pertiller.petroly` | 67.0.0 | `Petroly_+Gas+Prices+Near+Me_67.0.0_APKPure.xapk` |
+| **Spritpreis Ö + DE** (`sprit.preis`) | `sprit.preis` | 4.144 | `Gas+Stations+Austria+&+Germany_4.144_APKPure.xapk` |
+| **Tankerkönig²** | `de.bbapplications.tankerkoenig` | 1.2.1 | `Tankerkönig²++günstig+&+direkt_1.2.1_APKPure.xapk` |
 
-Checked 2026-12-17: **none of these apps are uploaded on APKMirror** (search returns empty / wrong fuzzy matches). Use the search links below — if someone uploads later, they’ll show up here.
+Still missing (not in this drop): Prezzi Benzina, Rifuel, Tanky / TankyTank.
 
-| App | Package | APKMirror search |
-|-----|---------|------------------|
-| **Petroly** | `tech.pertiller.petroly` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=tech.pertiller.petroly |
-| **Tankerkönig²** | `de.bbapplications.tankerkoenig` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=tankerkoenig |
-| **Spritpreis AT/DE** | `sprit.preis` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=sprit.preis |
-| **Prezzi Benzina** | `org.vernazza.androidfuel` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=org.vernazza.androidfuel |
-| **Rifuel** | `com.pienosmart` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.pienosmart |
-| **Tanky** (Android; TankyTank is iOS-only) | `com.navicomp.fuelgas` | https://www.apkmirror.com/?post_type=app_release&searchtype=apk&s=com.navicomp.fuelgas |
+## 1. Tankerkönig² (Flutter)
 
-**Practical way to get APKs today:** install from Play Store on a phone → extract with “APK Extractor” / `adb pull` → drop into `apk/vendors/`.
+Native strings in `config.arm64_v8a.apk` → `lib/arm64-v8a/libapp.so`.
 
-Play Store (install source):
+Backend host (private Tankerkönig “Datenschleuder” API v4):
 
-| App | Link |
-|-----|------|
-| Petroly | https://play.google.com/store/apps/details?id=tech.pertiller.petroly |
-| Tankerkönig² | https://play.google.com/store/apps/details?id=de.bbapplications.tankerkoenig |
-| Spritpreis AT/DE | https://play.google.com/store/apps/details?id=sprit.preis |
-| Prezzi Benzina | https://play.google.com/store/apps/details?id=org.vernazza.androidfuel |
-| Rifuel | https://play.google.com/store/apps/details?id=com.pienosmart |
-| Tanky | https://play.google.com/store/apps/details?id=com.navicomp.fuelgas |
-| TankyTank (iOS) | https://apps.apple.com/app/tankytank-cheap-fuel-prices/id6777515281 |
+| Method area | Path |
+|-------------|------|
+| Station search | `https://datenschleuder.tankerkoenig.de/api/v4/stations/search` |
+| Station ids | `https://datenschleuder.tankerkoenig.de/api/v4/stations/ids` |
+| Price history | `https://datenschleuder.tankerkoenig.de/api/v4/history` |
+| Stats | `https://datenschleuder.tankerkoenig.de/api/v4/stats` |
+| MTS-K complaint | `https://datenschleuder.tankerkoenig.de/api/v4/complaint` |
 
-Automated APKPure/APKCombo pulls from this machine returned **403**. Disassembly (jadx) waits on files in `apk/vendors/`.
+- App embeds a client `apikey=` in the binary (not reproduced here).
+- Product site: `https://www.tankerkoenig.de`
+- UI mentions forwarding feedback to **MTS-K** (Markttransparenzstelle).
+- Fuels in UI: Super E5 / E10 / Diesel — **no CNG**.
 
-## What each app says it uses (authoritative for our mapping)
+**Planner:** keep using the **public** Creative Commons API  
+`https://creativecommons.tankerkoenig.de/json/list.php` with your own `TANKERKOENIG_API_KEY`.  
+Do **not** ship or call the embedded Datenschleuder key.
 
-| App | Region | Published upstream | Our planner feed | CNG? |
-|-----|--------|--------------------|------------------|------|
-| **TankerKönig** | DE | MTS-K via Tankerkönig API (`creativecommons.tankerkoenig.de`) | `tk_*.json` / optional `TANKERKOENIG_API_KEY` | **No** (petrol only) |
-| **Spritpreisrechner** / `sprit.preis` | AT (+ DE petrol in 3rd-party) | E-Control `spritpreisrechner.at` / `api.e-control.at` | Live SUP + GAS | **Yes (GAS)** |
-| **Prezzi Benzina** | IT | MIMIT Osservaprezzi (+ community reports) | MIMIT CSV | **Yes (Metano)** |
-| **Petroly** | Multi-EU | Explicitly: UK Fuel Finder, DE MTS-K, IT MIMIT, station operators | Same country feeds | CNG only where upstream has it |
-| **TankyTank** (iOS) | Multi-EU | App Store: Tankerkönig, FR gov, E-Control, **MIMIT**, ES/PT/SI/HR/DK portals | Same | Petrol-focused; IT Metano via MIMIT |
-| **Rifuel** | Multi-EU | Independent aggregator; IT heavy → MIMIT-class open data | MIMIT + mappacarburanti | Claims CNG |
-| **Tanky** Android | IT+ | Not fully disclosed; Italy → MIMIT-class | MIMIT | Metano listed in Play text |
+## 2. Spritpreis Ö + DE (`sprit.preis` / Tankpirat / Faxxe)
 
-## API notes (known without fresh APK)
+Native Android (multiple dex). Clear endpoints:
 
-### TankerKönig
-Public documented API — no APK required:
+| Role | URL |
+|------|-----|
+| Official E-Control API | `https://api.e-control.at/sprit/1.0/` |
+| Legacy spritpreisrechner servlet | `http://www.spritpreisrechner.at/ts/GasStationServlet` |
+| Faxxe proxy (DE stations?) | `https://proxy.faxxe.at/stations/stationRequest` |
+| Faxxe by id | `https://proxy.faxxe.at/getTankeById/{id}` |
+| Geocode | `https://photon.faxxe.at` |
+| App / legal | `https://app.tankpirat.at/spritpreis/` |
 
-```
-GET https://creativecommons.tankerkoenig.de/json/list.php
-  ?lat=&lng=&rad=&sort=dist&type=all&apikey=
-```
+Copy in APK: prices come from E-Control; empty responses expected ~12:00–12:05.
 
-Fuel types: `e5`, `e10`, `diesel`. **No CNG field.**
+**Planner:** already hits `api.e-control.at` for SUP + GAS at AT CNG pins. Correct. Skip Faxxe private proxy.
 
-### Spritpreisrechner / E-Control
-Public HTTP JSON (used live in `update_prices.py`):
+## 3. Petroly 67 (Ionic / Capacitor + InstantDB)
 
-```
-GET https://api.e-control.at/sprit/1.0/search/gas-stations/by-address
-  ?latitude=&longitude=&fuelType=SUP|DIE|GAS&includeClosed=true
-```
+Private app backends:
 
-`GAS` → CNG €/kg. Third-party apps wrapping this feed are restricted by E-Control ToS for redistribution; we only query at our own AT CNG pins for personal trip planning.
+| Host | Use |
+|------|-----|
+| `https://db.petroly.app` (+ `wss://db.petroly.app`) | InstantDB data layer |
+| `https://route.petroly.app/api/car/stations` | Stations along car route |
+| `https://route.petroly.app/api/routes` | Routing |
+| `https://route.petroly.app/api/d` | (short path; routing helper) |
+| `https://route.petroly.app/api/stats/currency-rates` | FX |
+| `https://route.petroly.app/api/stats/weekday` | Stats |
+| `https://geocode.petroly.app/api?q=` | Geocode |
+| `https://alert.petroly.app/price-alerts` | Alerts |
+| `https://report.petroly.app/reports` | Reports |
 
-### Prezzi Benzina / Petroly IT / Rifuel IT / TankyTank IT
-Official bulk:
+In-app **government source map** (same feeds we already use):
 
-```
-https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv
-https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv
-```
+| Country | Attribution in APK |
+|---------|---------------------|
+| **AT** | E-Control Spritpreisrechner — `https://www.e-control.at/spritpreisrechner` |
+| **DE** | Markttransparenzstelle für Kraftstoffe (MTS-K) |
+| **IT** | Osservaprezzi Carburanti, **MIMIT** — `https://carburanti.mise.gov.it/ospzSearch/home` |
+| FR / ES / PT / DK / GR / … | respective national portals |
 
-`descCarburante=Metano` / `L-GNC`. Community apps may add user-reported prices on private backends — those are **not** open; do not scrape private app APIs without ToS clearance. Prefer MIMIT.
+Also mentions Creative Commons / OSM for brands & hours; MTS-K CC BY 4.0 for DE prices.
 
-### Petroly
-Play text: multi-country official sources. Likely a private BFF in front of those feeds (typical for Flutter/RN apps). Without APK strings we do **not** call Petroly’s private host — we call the same official sources.
+**Planner:** do **not** call Petroly’s private InstantDB/route hosts. Keep MIMIT CSV + E-Control + Tankerkönig public API.
 
-## Manual next step (when you can download)
+## APKMirror note
 
-1. Save APKs under `apk/vendors/{name}.apk` (gitignored via `apk/**` except scripts).
-2. `jadx -d apk/vendors/{name}_src apk/vendors/{name}.apk`
-3. Grep: `https://`, `api.`, `Authorization`, `apikey`, `mimit`, `tankerkoenig`, `e-control`, `baseUrl`.
-4. Append endpoint tables here; only adopt feeds that are **official / documented / ToS-ok**.
+These packages are still **not** listed on APKMirror. You used APKPure XAPKs successfully.
 
-## Conclusion for the planner
+## What this changes for CNG Planner
 
-No private app API is required for correct corridor prices. The €1.10 bug was stale Stanice, not a missing vendor API. Keep freshest-pick on MIMIT / E-Control / Tankerkönig / FuelGR as implemented.
+No code change required for correctness:
+
+- DE petrol → Tankerkönig public API (already)
+- AT petrol + CNG → E-Control (already)
+- IT Metano + Benzina → MIMIT (already; Prezzi Benzina / Petroly IT attribution)
+
+Optional later: live Tankerkönig refresh when `TANKERKOENIG_API_KEY` is set (already supported in `apk/refresh_feeds.py`).
+
+## Manual next
+
+When you have Prezzi Benzina / Rifuel / Tanky XAPKs, drop them the same way under Downloads (or `apk/vendors/`) and we can dissect those next.
