@@ -25,6 +25,33 @@ STATIONS = ROOT / "stations.json"
 
 FISIKON_OWNED_NAMES = ("ανθούσα", "άνω λιόσια", "ανω λιοσια")
 
+# MIMIT occasionally publishes sentinel / typo Metano prices (e.g. 0.100, 4.999).
+CNG_EUR_KG_MIN = 0.85
+CNG_EUR_KG_MAX = 3.40
+PETROL_EUR_L_MIN = 1.20
+PETROL_EUR_L_MAX = 2.90
+
+
+def plausible_cng_eur_kg(price: float) -> bool:
+    return CNG_EUR_KG_MIN <= float(price) <= CNG_EUR_KG_MAX
+
+
+def plausible_petrol_eur_l(price: float) -> bool:
+    return PETROL_EUR_L_MIN <= float(price) <= PETROL_EUR_L_MAX
+
+
+def parse_cena_eur(cena: str) -> float | None:
+    """Parse Stanice-style '1.359 €/kg' (or comma decimals)."""
+    if not cena:
+        return None
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*€", str(cena).replace(",", "."))
+    if not m:
+        return None
+    try:
+        return float(m.group(1))
+    except ValueError:
+        return None
+
 
 def scrape_fisikon_cng_price() -> str | None:
     path = PRICES / "fisikon.html"
@@ -87,16 +114,18 @@ def load_mimit() -> dict[int, dict]:
                 price = float(row["prezzo"])
             except (KeyError, TypeError, ValueError):
                 continue
-            if price <= 0 or price > 5:
-                continue
             is_self = str(row.get("isSelf", "0")).strip() in ("1", "true", "True")
             dt = (row.get("dtComu") or "").strip()
             if fuel in ("metano", "l-gnc"):
+                if not plausible_cng_eur_kg(price):
+                    continue
                 rank = (0 if fuel == "metano" else 1, price, 0 if is_self else 1)
                 prev = cng.get(iid)
                 if prev is None or rank < prev["rank"]:
                     cng[iid] = {"rank": rank, "price": price, "dt": dt}
             elif fuel == "benzina":
+                if not plausible_petrol_eur_l(price):
+                    continue
                 rank = (0 if is_self else 1, price)
                 prev = petrol.get(iid)
                 if prev is None or rank < prev["rank"]:
@@ -263,7 +292,7 @@ def load_gr_fuelgr() -> list[dict]:
         cng = prices.get("cng")
         if isinstance(u95, (int, float)) and u95 > 0:
             row["petrol"] = float(u95)
-        if isinstance(cng, (int, float)) and cng > 0:
+        if isinstance(cng, (int, float)) and plausible_cng_eur_kg(float(cng)):
             row["cng"] = float(cng)
         if "petrol" in row or "cng" in row:
             out.append(row)
@@ -306,7 +335,12 @@ def match_gr_prices(stations: list[dict], gr: list[dict]) -> tuple[int, int]:
             n_petrol += 1
         # CNG: FuelGR is fresher than Stanice for GR (skip Fisikon-owned)
         best_c, d_c = nearest_gr(lat, lon, buckets, 150.0)
-        if best_c and "cng" in best_c and s.get("priceSource") != "fisikon.gr":
+        if (
+            best_c
+            and "cng" in best_c
+            and plausible_cng_eur_kg(best_c["cng"])
+            and s.get("priceSource") != "fisikon.gr"
+        ):
             s["price"] = f"{best_c['cng']:.3f} €/kg"
             s["priceSource"] = "fuelgr/deixto"
             s["priceUpdated"] = best_c.get("dt") or date.today().isoformat()
@@ -338,10 +372,17 @@ def refresh_stanice_cng(stations: list[dict]) -> int:
         if not row:
             continue
         cena = row["cena"]
-        if cena and not re.match(r"^0([.,]0+)?\s*€", cena) and cena not in ("0 €/kg", "0"):
+        cena_val = parse_cena_eur(cena)
+        if (
+            cena
+            and cena_val is not None
+            and plausible_cng_eur_kg(cena_val)
+            and not re.match(r"^0([.,]0+)?\s*€", cena)
+            and cena not in ("0 €/kg", "0")
+        ):
             # Don't overwrite fresher official CNG sources — still refresh hours below
             if s.get("priceSource") not in ("mimit.gov.it", "fisikon.gr", "fuelgr/deixto"):
-                s["price"] = cena
+                s["price"] = f"{cena_val:.3f} €/kg"
                 s["priceSource"] = "stanice"
                 s["priceUpdated"] = row["ts"] or date.today().isoformat()
                 n_price += 1
@@ -446,18 +487,51 @@ def main() -> None:
     de_petrol = match_de_petrol(stations, load_tankerkoenig())
     at_petrol = match_at_petrol(stations)
 
-    # Clear remaining fake 0 €/kg only after overlays
+    # Clear zero / sentinel / out-of-range CNG after overlays (keeps deals honest)
     zeros = 0
+    cleared_bad = 0
     for s in stations:
         p = (s.get("price") or "").strip()
+        val = parse_cena_eur(p)
         if re.match(r"^0([.,]0+)?\s*€", p) or p in ("0 €/kg", "0€/kg", "0"):
             s["price"] = ""
             zeros += 1
             p = ""
+            val = None
+        elif val is not None and not plausible_cng_eur_kg(val):
+            # e.g. MIMIT 0.100 / 4.999 sentinels that slipped through older dumps
+            s["price"] = ""
+            s["priceSource"] = "cleared-implausible"
+            cleared_bad += 1
+            p = ""
+            val = None
         if not p:
             s["price"] = ""
-            if s.get("priceSource") in ("cleared-zero", "stanice-stale", None, ""):
+            if s.get("priceSource") in ("cleared-zero", "stanice-stale", "cleared-implausible", None, ""):
                 s["priceSource"] = "unknown"
+    print(f"cleared implausible CNG prices: {cleared_bad}")
+
+    # Backfill gaps from Stanice when MIMIT/etc. was rejected as implausible
+    backfill = 0
+    path = ROOT / "apk" / "stations_api.json"
+    if path.exists():
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        by_id = {}
+        for item in raw.get("stations") or []:
+            if len(item) >= 12:
+                by_id[item[0]] = (item[11] or "").strip()
+        for s in stations:
+            if (s.get("price") or "").strip():
+                continue
+            cena = by_id.get(s.get("staniceId"))
+            val = parse_cena_eur(cena or "")
+            if val is None or not plausible_cng_eur_kg(val):
+                continue
+            s["price"] = f"{val:.3f} €/kg"
+            s["priceSource"] = "stanice-fallback"
+            s["priceUpdated"] = date.today().isoformat()
+            backfill += 1
+    print(f"stanice fallback fills: {backfill}")
 
     only_petrol = sum(1 for s in stations if s.get("hasPetrol") and not (s.get("price") or "").strip())
     print("petrol-without-cng-price", only_petrol)

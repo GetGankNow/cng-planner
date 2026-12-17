@@ -648,7 +648,9 @@ function parsePriceNum(str) {
   var m = String(str).replace(",", ".").match(/(\d+(?:\.\d+)?)\s*€/);
   if (!m) return null;
   var n = +m[1];
-  return isFinite(n) && n > 0 ? n : null;
+  // Reject MIMIT-style sentinels / typos (e.g. 0.100, 4.999 €/kg)
+  if (!isFinite(n) || n < 0.85 || n > 3.40) return null;
+  return n;
 }
 
 function cngKgFull() {
